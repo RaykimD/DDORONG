@@ -327,7 +327,6 @@ function renderSquad() {
             html += `
                 <div class="squad-card">
                     <div class="squad-player-info">
-                        <span class="slot-num slot-${slotNumber}">${slotNumber}</span>
                         <span class="status-orb ${orbClass}" data-live-orb="${viewer.id}"></span>
                         <span class="squad-player-name">${escapeHtml(viewer.name)}</span>
                     </div>
