@@ -7,20 +7,36 @@ window.state = {
     selectedId: null,
     pendingDeleteId: null,
     obsMode: false,
-    activeTab: 'squad'
+    activeTab: 'squad',
+    activeMissionSubTab: 'bingo'
 };
 
 function switchMainTab(tabName) {
     window.state.activeTab = tabName;
     document.getElementById('view-squad').style.display = tabName === 'squad' ? '' : 'none';
-    document.getElementById('view-bingo').style.display = tabName === 'bingo' ? '' : 'none';
+    document.getElementById('view-mission').style.display = tabName === 'mission' ? '' : 'none';
 
     document.getElementById('tab-btn-squad').classList.toggle('active', tabName === 'squad');
-    document.getElementById('tab-btn-bingo').classList.toggle('active', tabName === 'bingo');
+    document.getElementById('tab-btn-mission').classList.toggle('active', tabName === 'mission');
 
-    if (tabName === 'bingo' && typeof renderBingo === 'function') {
-        renderBingo();
+    if (tabName === 'mission') {
+        switchMissionSubTab(window.state.activeMissionSubTab);
     }
+}
+
+function switchMissionSubTab(subName) {
+    window.state.activeMissionSubTab = subName;
+
+    ['bingo', 'reset', 'bomb'].forEach(key => {
+        const panel = document.getElementById(`mission-panel-${key}`);
+        const btn = document.getElementById(`subtab-btn-${key}`);
+        if (panel) panel.style.display = key === subName ? 'flex' : 'none';
+        if (btn) btn.classList.toggle('active', key === subName);
+    });
+
+    if (subName === 'bingo' && typeof renderBingo === 'function') renderBingo();
+    if (subName === 'reset' && typeof renderResetBingo === 'function') renderResetBingo();
+    if (subName === 'bomb' && typeof renderBombBingo === 'function') renderBombBingo();
 }
 
 function loadInitialData() {
@@ -232,6 +248,8 @@ window.renderAll = function () {
     renderSquad();
     renderRoster();
     if (typeof renderBingo === 'function') renderBingo();
+    if (typeof renderResetBingo === 'function') renderResetBingo();
+    if (typeof renderBombBingo === 'function') renderBombBingo();
 };
 
 function renderSquad() {
@@ -437,13 +455,13 @@ function submitLogin() {
 function updateAdminUI() {
     const authBtn = document.getElementById('auth-btn');
     const quickBar = document.getElementById('quick-add-bar');
-    const bingoControls = document.getElementById('bingo-admin-controls');
 
     authBtn.textContent = window.state.isAdmin ? '🔓 로그아웃' : '🔐 관리자 로그인';
     quickBar.style.display = window.state.isAdmin ? 'flex' : 'none';
-    if (bingoControls) {
-        bingoControls.style.display = window.state.isAdmin ? 'block' : 'none';
-    }
+
+    document.querySelectorAll('.admin-only-block').forEach(el => {
+        el.style.display = window.state.isAdmin ? 'block' : 'none';
+    });
 
     document.querySelectorAll('.admin-only').forEach(el => {
         el.style.display = window.state.isAdmin ? '' : 'none';

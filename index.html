@@ -31,7 +31,7 @@
                 <!-- 메인 탭 전환 -->
                 <nav class="main-tabs topbar-hide-obs">
                     <button class="tab-btn active" id="tab-btn-squad" onclick="switchMainTab('squad')">⏱ 시참 관리</button>
-                    <button class="tab-btn" id="tab-btn-bingo" onclick="switchMainTab('bingo')">🧩 빙고</button>
+                    <button class="tab-btn" id="tab-btn-mission" onclick="switchMainTab('mission')">📋 미션 시트</button>
                 </nav>
             </div>
 
@@ -102,66 +102,90 @@
         </aside>
     </main>
 
-    <!-- [탭 2] 빙고 화면 -->
-    <main class="bingo-workspace" id="view-bingo" style="display: none;">
-        <!-- 관리자 전용 빙고 설정 컨트롤 바 -->
-        <section class="panel bingo-controls topbar-hide-obs" id="bingo-admin-controls" style="display: none;">
-            <div class="bingo-control-row">
-                <div class="control-unit">
-                    <label>가로(열)</label>
-                    <select class="clean-select" id="bingo-cols" onchange="resizeBingoGrid()"></select>
-                </div>
-                <div class="control-unit">
-                    <label>세로(행)</label>
-                    <select class="clean-select" id="bingo-rows" onchange="resizeBingoGrid()"></select>
-                </div>
+    <!-- [탭 2] 미션 시트 화면 -->
+    <main class="mission-workspace" id="view-mission" style="display: none;">
+        <!-- 미션 시트 서브 메뉴 선택 바 -->
+        <div class="mission-subnav topbar-hide-obs">
+            <button class="subtab-btn active" id="subtab-btn-bingo" onclick="switchMissionSubTab('bingo')">
+                🎯 기본 빙고
+            </button>
+            <button class="subtab-btn" id="subtab-btn-reset" onclick="switchMissionSubTab('reset')">
+                🔄 리셋 빙고
+            </button>
+            <button class="subtab-btn" id="subtab-btn-bomb" onclick="switchMissionSubTab('bomb')">
+                💣 폭탄 빙고
+            </button>
+        </div>
 
-                <div class="control-divider"></div>
+        <!-- [서브 1] 기본 이미지 뒤집기 빙고 -->
+        <div id="mission-panel-bingo" class="mission-subpanel">
+            <section class="panel bingo-controls topbar-hide-obs admin-only-block" style="display: none;">
+                <div class="bingo-control-row">
+                    <div class="control-unit">
+                        <label>가로(열)</label>
+                        <select class="clean-select" id="bingo-cols" onchange="resizeBingoGrid()"></select>
+                    </div>
+                    <div class="control-unit">
+                        <label>세로(행)</label>
+                        <select class="clean-select" id="bingo-rows" onchange="resizeBingoGrid()"></select>
+                    </div>
 
-                <div class="control-unit">
-                    <label>칸 채우기 (기본: 커스텀 직접 입력)</label>
-                    <div class="btn-group">
-                        <button class="btn btn-sm" onclick="fillBingoRandomNumbers()">🔢 숫자 랜덤 (1~100)</button>
-                        <button class="btn btn-sm" onclick="fillBingoRandomLetters()">🔤 알파벳 랜덤 (A~Z)</button>
-                        <button class="btn btn-sm" onclick="clearBingoTexts()">✏️ 커스텀 초기화</button>
+                    <div class="control-divider"></div>
+
+                    <div class="control-unit">
+                        <label>칸 채우기 (랜덤 선택 시 자동 시작)</label>
+                        <div class="btn-group">
+                            <button class="btn btn-sm" onclick="fillBingoRandomNumbers()">🔢 숫자 랜덤 (1~100)</button>
+                            <button class="btn btn-sm" onclick="fillBingoRandomLetters()">🔤 알파벳 랜덤 (A~Z)</button>
+                            <button class="btn btn-sm" onclick="clearBingoTexts()">✏️ 커스텀 초기화</button>
+                        </div>
+                    </div>
+
+                    <div class="control-divider"></div>
+
+                    <div class="control-unit">
+                        <label>배경 이미지 & 진행 제어</label>
+                        <div class="btn-group">
+                            <label class="btn btn-sm btn-gold" id="bingo-upload-label" style="cursor: pointer;">
+                                <span id="bingo-upload-text">🖼️ 이미지 파일 선택</span>
+                                <input type="file" id="bingo-image-input" accept=".gif,.jpg,.jpeg,.png,.webp,image/*" style="display: none;" onchange="handleBingoImageUpload(event)">
+                            </label>
+                            <button class="btn btn-sm btn-rose" id="bingo-mode-btn" onclick="toggleBingoPlayMode()">
+                                ▶ 빙고 시작
+                            </button>
+                            <button class="btn btn-sm" onclick="resetBingoFlips()">🔄 전체 덮기</button>
+                        </div>
                     </div>
                 </div>
+            </section>
 
-                <div class="control-divider"></div>
+            <section class="panel bingo-stage">
+                <div class="bingo-progress-header">
+                    <div class="bingo-progress-info">
+                        <span class="bingo-badge">🎯 IMAGE BINGO</span>
+                        <span class="mode-pill" id="bingo-status-pill">✏️ 칸 편집 중</span>
+                        <span class="bingo-counts" id="bingo-count-text">뒤집힌 칸 0 / 16 (남은 칸 16)</span>
+                    </div>
+                    <span class="bingo-percent" id="bingo-percent-text">0%</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="bingo-progress-bar" style="width: 0%;"></div>
+                </div>
 
-                <div class="control-unit">
-                    <label>배경 이미지 업로드 (GIF, JPG, PNG)</label>
-                    <div class="btn-group">
-                        <label class="btn btn-sm btn-gold" style="cursor: pointer;">
-                            🖼️ 이미지 파일 선택
-                            <input type="file" id="bingo-image-input" accept=".gif,.jpg,.jpeg,.png,.webp,image/*" style="display: none;" onchange="handleBingoImageUpload(event)">
-                        </label>
-                        <button class="btn btn-sm" onclick="resetBingoFlips()">🔄 전체 덮기</button>
+                <div class="bingo-board-wrapper">
+                    <div class="bingo-board" id="bingo-board">
+                        <img id="bingo-bg-image" class="bingo-bg-image" alt="" style="display: none;">
+                        <div class="bingo-grid" id="bingo-grid"></div>
                     </div>
                 </div>
-            </div>
-        </section>
+            </section>
+        </div>
 
-        <!-- 빙고 보드 및 진행률(퍼센테이지 바) -->
-        <section class="panel bingo-stage">
-            <div class="bingo-progress-header">
-                <div class="bingo-progress-info">
-                    <span class="bingo-badge">🧩 IMAGE BINGO</span>
-                    <span class="bingo-counts" id="bingo-count-text">뒤집힌 칸 0 / 16 (남은 칸 16)</span>
-                </div>
-                <span class="bingo-percent" id="bingo-percent-text">0%</span>
-            </div>
-            <div class="progress-track">
-                <div class="progress-fill" id="bingo-progress-bar" style="width: 0%;"></div>
-            </div>
+        <!-- [서브 2] 리셋 빙고 컨테이너 (reset-bingo.js에서 렌더링) -->
+        <div id="mission-panel-reset" class="mission-subpanel" style="display: none;"></div>
 
-            <div class="bingo-board-wrapper">
-                <div class="bingo-board" id="bingo-board">
-                    <img id="bingo-bg-image" class="bingo-bg-image" alt="" style="display: none;">
-                    <div class="bingo-grid" id="bingo-grid"></div>
-                </div>
-            </div>
-        </section>
+        <!-- [서브 3] 폭탄 빙고 컨테이너 (bomb-bingo.js에서 렌더링) -->
+        <div id="mission-panel-bomb" class="mission-subpanel" style="display: none;"></div>
     </main>
 
     <!-- 우측 상세 시간 편집 드로어 -->
@@ -317,7 +341,9 @@
 
     <!-- 기능별 분리 스크립트 -->
     <script src="squad.js"></script>
-    <script src="bingo.js"></script>
+    <script src="bingo/bingo.js"></script>
+    <script src="bingo/reset-bingo.js"></script>
+    <script src="bingo/bomb-bingo.js"></script>
 </body>
 
 </html>

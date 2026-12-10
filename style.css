@@ -19,7 +19,7 @@
     --pubg-gold: #d97706;
     --pubg-gold-soft: rgba(217, 119, 6, 0.1);
     --pubg-green: #059669;
-    --pubg-green-soft: rgba(5, 150, 105, 0.1);
+    --pubg-green-soft: rgba(5, 150, 105, 0.12);
     --pubg-red: #dc2626;
     --pubg-red-soft: rgba(220, 38, 38, 0.08);
 
@@ -48,7 +48,7 @@
     --pubg-gold: #d98a1c;
     --pubg-gold-soft: rgba(217, 138, 28, 0.13);
     --pubg-green: #10b981;
-    --pubg-green-soft: rgba(16, 185, 129, 0.13);
+    --pubg-green-soft: rgba(16, 185, 129, 0.15);
     --pubg-red: #e05252;
     --pubg-red-soft: rgba(224, 82, 82, 0.12);
 
@@ -251,6 +251,20 @@ body {
     color: #ffffff;
 }
 
+/* 이미지 업로드 완료 연두색 버튼 상태 */
+.btn-uploaded {
+    background: rgba(34, 197, 94, 0.16) !important;
+    border-color: rgba(34, 197, 94, 0.45) !important;
+    color: #16a34a !important;
+    font-weight: 700;
+}
+
+[data-theme="dark"] .btn-uploaded {
+    background: rgba(34, 197, 94, 0.18) !important;
+    border-color: rgba(74, 222, 128, 0.4) !important;
+    color: #4ade80 !important;
+}
+
 .btn-danger {
     background: var(--pubg-red);
     border-color: var(--pubg-red);
@@ -407,9 +421,7 @@ select.clean-select {
     outline: none;
 }
 
-.roster-table-wrap {
-    overflow-x: auto;
-}
+.roster-table-wrap { overflow-x: auto; }
 
 table.roster-table {
     width: 100%;
@@ -434,13 +446,8 @@ table.roster-table {
     vertical-align: middle;
 }
 
-.roster-row:hover {
-    background-color: var(--bg-hover);
-}
-
-.roster-row.in-squad {
-    background-color: var(--rose-soft);
-}
+.roster-row:hover { background-color: var(--bg-hover); }
+.roster-row.in-squad { background-color: var(--rose-soft); }
 
 .viewer-name-cell {
     font-weight: 700;
@@ -448,9 +455,7 @@ table.roster-table {
     color: var(--text-primary);
 }
 
-.viewer-name-cell:hover {
-    color: var(--rose-point);
-}
+.viewer-name-cell:hover { color: var(--rose-point); }
 
 .time-mono {
     font-variant-numeric: tabular-nums;
@@ -459,9 +464,7 @@ table.roster-table {
     white-space: nowrap;
 }
 
-.time-low {
-    color: var(--pubg-gold);
-}
+.time-low { color: var(--pubg-gold); }
 
 .badge-status {
     font-size: 0.73rem;
@@ -624,14 +627,54 @@ table.roster-table {
 
 .empty-slot:last-child { margin-bottom: 0; }
 
-/* ================= [탭 2] 빙고 스타일 ================= */
-.bingo-workspace {
-    max-width: 960px;
+/* ================= [탭 2] 미션 시트 & 빙고 스타일 ================= */
+.mission-workspace {
+    max-width: 980px;
     margin: 24px auto;
     padding: 0 24px;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 16px;
+}
+
+.mission-subnav {
+    display: flex;
+    gap: 8px;
+    background: var(--bg-surface);
+    padding: 8px;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-xs);
+}
+
+.subtab-btn {
+    flex: 1;
+    padding: 9px 14px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.subtab-btn:hover {
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+}
+
+.subtab-btn.active {
+    background: var(--rose-soft);
+    border-color: var(--rose-border);
+    color: var(--rose-point);
+}
+
+.mission-subpanel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
 }
 
 .bingo-controls {
@@ -679,12 +722,14 @@ table.roster-table {
     align-items: center;
     margin-bottom: 10px;
     gap: 12px;
+    flex-wrap: wrap;
 }
 
 .bingo-progress-info {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
+    flex-wrap: wrap;
 }
 
 .bingo-badge {
@@ -697,8 +742,24 @@ table.roster-table {
     border: 1px solid var(--rose-border);
 }
 
+.mode-pill {
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--bg-subtle);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+}
+
+.mode-pill.playing {
+    background: var(--pubg-green-soft);
+    color: var(--pubg-green);
+    border-color: rgba(5, 150, 105, 0.3);
+}
+
 .bingo-counts {
-    font-size: 0.86rem;
+    font-size: 0.85rem;
     font-weight: 700;
     color: var(--text-secondary);
 }
@@ -735,7 +796,7 @@ table.roster-table {
 .bingo-board {
     position: relative;
     width: 100%;
-    max-width: 620px;
+    max-width: 600px;
     aspect-ratio: 1 / 1;
     border-radius: 14px;
     overflow: hidden;
@@ -789,7 +850,6 @@ table.roster-table {
     background: var(--bg-hover);
 }
 
-/* 뒤집혔을 때 투명하게 열려서 뒤의 GIF/이미지가 완벽히 비침 */
 .bingo-cell.flipped {
     background: rgba(255, 255, 255, 0.02);
     transform: rotateY(180deg);
@@ -801,7 +861,6 @@ table.roster-table {
     pointer-events: none;
 }
 
-/* 이미지가 없을 때 뒤집힌 칸 표시용 체크 오버레이 */
 .bingo-board.no-image .bingo-cell.flipped {
     background: var(--rose-soft);
 }
@@ -821,7 +880,7 @@ table.roster-table {
     word-break: break-word;
     line-height: 1.2;
     color: var(--text-primary);
-    transition: opacity 0.15s;
+    pointer-events: none;
 }
 
 .cell-input {

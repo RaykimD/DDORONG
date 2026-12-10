@@ -1,10 +1,11 @@
-const BINGO_STORAGE_KEY = "ttorong_bingo_state_v1";
+const BINGO_STORAGE_KEY = "ttorong_bingo_state_v2";
 
 let bingoState = {
     cols: 4,
     rows: 4,
-    cells: [], // { text: string, flipped: boolean }
-    imageUrl: ""
+    cells: [],
+    imageUrl: "",
+    isPlaying: false // false: 커스텀 입력 모드, true: 카드 클릭 시 뒤집히는 진행 모드
 };
 
 function initBingo() {
@@ -47,7 +48,6 @@ function saveBingoState() {
     try {
         localStorage.setItem(BINGO_STORAGE_KEY, JSON.stringify(bingoState));
     } catch (e) {
-        // 용량이 큰 GIF 이미지의 경우 localStorage 한도를 넘으면 현재 세션 메모리에만 유지
         console.warn("이미지 용량이 커서 브라우저 임시 메모리에 유지됩니다.");
     }
 }
@@ -72,7 +72,7 @@ function resizeBingoGrid() {
     renderBingo();
 }
 
-/* 1 ~ 100 중복 없는 랜덤 숫자 배치 */
+/* 숫자 랜덤: 채운 직후 바로 카드를 눌러 뒤집을 수 있도록 시작 모드로 자동 전환 */
 function fillBingoRandomNumbers() {
     if (!window.state.isAdmin) return;
     const total = bingoState.cols * bingoState.rows;
@@ -87,12 +87,13 @@ function fillBingoRandomNumbers() {
         text: num,
         flipped: false
     }));
+    bingoState.isPlaying = true;
 
     saveBingoState();
     renderBingo();
 }
 
-/* A ~ Z 랜덤 알파벳 배치 (26칸 이하 중복 없음) */
+/* 알파벳 랜덤: 채운 직후 바로 시작 모드로 자동 전환 */
 function fillBingoRandomLetters() {
     if (!window.state.isAdmin) return;
     const total = bingoState.cols * bingoState.rows;
@@ -112,12 +113,13 @@ function fillBingoRandomLetters() {
         text: ch,
         flipped: false
     }));
+    bingoState.isPlaying = true;
 
     saveBingoState();
     renderBingo();
 }
 
-/* 커스텀 직접 입력용 초기화 */
+/* 커스텀 초기화: 직접 글자를 입력할 수 있도록 편집 모드로 전환 */
 function clearBingoTexts() {
     if (!window.state.isAdmin) return;
     const total = bingoState.cols * bingoState.rows;
@@ -125,11 +127,21 @@ function clearBingoTexts() {
         text: "",
         flipped: false
     }));
+    bingoState.isPlaying = false;
+
     saveBingoState();
     renderBingo();
 }
 
-/* GIF, JPG, JPEG, PNG 등 이미지 파일 업로드 */
+/* 시작 모드 <-> 칸 수정 모드 토글 */
+function toggleBingoPlayMode() {
+    if (!window.state.isAdmin) return;
+    bingoState.isPlaying = !bingoState.isPlaying;
+    saveBingoState();
+    renderBingo();
+}
+
+/* 이미지 업로드 + 완료 시 버튼 연두색('업로드 완료 ✓') 표시 */
 function handleBingoImageUpload(event) {
     if (!window.state.isAdmin) return;
     const file = event.target.files[0];
@@ -151,10 +163,10 @@ function resetBingoFlips() {
     renderBingo();
 }
 
-function toggleBingoCellFlip(index, event) {
-    // 커스텀 텍스트 입력창 자체를 클릭했을 때는 뒤집히지 않고 글자 입력 가능하게 유지
-    if (event && event.target.tagName === 'INPUT') return;
+function handleBingoCellClick(index) {
     if (!window.state.isAdmin) return;
+    // 편집 모드일 때는 input 타이핑이 우선되므로 뒤집지 않음
+    if (!bingoState.isPlaying) return;
 
     const cell = bingoState.cells[index];
     if (!cell) return;
@@ -183,23 +195,50 @@ function renderBingo() {
     const remainingCount = total - flippedCount;
     const percent = total > 0 ? Math.round((flippedCount / total) * 100) : 0;
 
-    // 진행 상황 & 퍼센테이지 바 업데이트
+    // 진행률 및 상태 배지 업데이트
     document.getElementById('bingo-count-text').textContent =
         `뒤집힌 칸 ${flippedCount} / ${total} (남은 칸 ${remainingCount})`;
     document.getElementById('bingo-percent-text').textContent = `${percent}%`;
     document.getElementById('bingo-progress-bar').style.width = `${percent}%`;
 
-    // 배경 이미지 표시 처리
+    const statusPill = document.getElementById('bingo-status-pill');
+    const modeBtn = document.getElementById('bingo-mode-btn');
+    if (statusPill) {
+        statusPill.textContent = bingoState.isPlaying ? '▶ 진행 중 (클릭 시 뒤집기)' : '✏️ 칸 편집 중';
+        statusPill.classList.toggle('playing', bingoState.isPlaying);
+    }
+    if (modeBtn) {
+        if (bingoState.isPlaying) {
+            modeBtn.textContent = '✏️ 칸 수정 모드';
+            modeBtn.classList.remove('btn-rose');
+        } else {
+            modeBtn.textContent = '▶ 빙고 시작';
+            modeBtn.classList.add('btn-rose');
+        }
+    }
+
+    // 이미지 업로드 버튼 상태 ('이미지 파일 선택' -> '업로드 완료 ✓')
+    const uploadLabel = document.getElementById('bingo-upload-label');
+    const uploadText = document.getElementById('bingo-upload-text');
     if (bingoState.imageUrl) {
         bgImg.src = bingoState.imageUrl;
         bgImg.style.display = 'block';
         board.classList.remove('no-image');
+        if (uploadLabel) {
+            uploadLabel.classList.remove('btn-gold');
+            uploadLabel.classList.add('btn-uploaded');
+        }
+        if (uploadText) uploadText.textContent = '업로드 완료 ✓';
     } else {
         bgImg.style.display = 'none';
         board.classList.add('no-image');
+        if (uploadLabel) {
+            uploadLabel.classList.add('btn-gold');
+            uploadLabel.classList.remove('btn-uploaded');
+        }
+        if (uploadText) uploadText.textContent = '🖼️ 이미지 파일 선택';
     }
 
-    // 가로/세로 비율 및 칸 수에 따른 폰트 크기 자동 조절
     board.style.aspectRatio = `${bingoState.cols} / ${bingoState.rows}`;
     grid.style.gridTemplateColumns = `repeat(${bingoState.cols}, 1fr)`;
     grid.style.gridTemplateRows = `repeat(${bingoState.rows}, 1fr)`;
@@ -208,14 +247,17 @@ function renderBingo() {
     const maxDim = Math.max(bingoState.cols, bingoState.rows);
     const fontSize = maxDim >= 8 ? '0.75rem' : maxDim >= 6 ? '0.92rem' : '1.15rem';
 
+    // 진행 모드(isPlaying)일 때는 input 대신 span을 렌더링해 어디를 눌러도 즉시 뒤집힘
+    const canEdit = window.state.isAdmin && !bingoState.isPlaying;
+
     grid.innerHTML = bingoState.cells.map((cell, idx) => {
-        const innerContent = window.state.isAdmin
+        const innerContent = canEdit
             ? `<input type="text" class="cell-input" style="font-size:${fontSize}" value="${escapeHtml(cell.text)}"
                       placeholder="${idx + 1}" oninput="updateBingoCellText(${idx}, this.value)">`
             : `<span class="cell-text" style="font-size:${fontSize}">${escapeHtml(cell.text)}</span>`;
 
         return `
-            <div class="bingo-cell ${cell.flipped ? 'flipped' : ''}" onclick="toggleBingoCellFlip(${idx}, event)">
+            <div class="bingo-cell ${cell.flipped ? 'flipped' : ''}" onclick="handleBingoCellClick(${idx})">
                 ${innerContent}
             </div>
         `;
