@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>또롱쓰 PUBG 시참 스쿼드 매니저 v3.0</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #f6f5f8;
+            --bg-surface: #ffffff;
+            --bg-subtle: #faf8fb;
+            --bg-hover: #fdf2f6;
+            --border-color: #ebe6ee;
+            --border-strong: #d8cedd;
+            --text-primary: #1f1d24;
+            --text-secondary: #645e6e;
+            --text-muted: #9890a3;
+            --pink-primary: #ec6b96;
+            --pink-hover: #db5280;
+            --pink-soft: #fff0f5;
+            --pink-border: #f9c6d7;
+            --pubg-gold: #e5a93b;
+            --pubg-gold-soft: #fef8eb;
+            --pubg-green: #10b981;
+            --pubg-red: #ef4444;
+            --squad-bg: linear-gradient(160deg, #ffffff 0%, #fff6f9 100%);
+            --shadow-sm: 0 2px 8px rgba(31, 29, 36, 0.04);
+            --shadow-md: 0 10px 28px rgba(31, 29, 36, 0.07);
+        }
+
+        [data-theme="dark"] {
+            --bg-body: #111318;
+            --bg-surface: #191c24;
+            --bg-subtle: #20242f;
+            --bg-hover: #262a37;
+            --border-color: #2b303e;
+            --border-strong: #3b4254;
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            --pink-primary: #f472b6;
+            --pink-hover: #ec4899;
+            --pink-soft: rgba(244, 114, 182, 0.14);
+            --pink-border: rgba(244, 114, 182, 0.35);
+            --pubg-gold: #f59e0b;
+            --pubg-gold-soft: rgba(245, 158, 11, 0.14);
+            --pubg-green: #34d399;
+            --pubg-red: #f87171;
+            --squad-bg: linear-gradient(160deg, #1b1f29 0%, #241b24 100%);
+            --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
+            --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            min-height: 100vh;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        .topbar {
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 24px;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .topbar-inner {
+            max-width: 1480px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: linear-gradient(135deg, var(--pink-primary), var(--pubg-gold));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+            box-shadow: 0 4px 12px rgba(236, 107, 150, 0.3);
+        }
+
+        .brand-title {
+            font-size: 1.15rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tag-pubg {
+            font-size: 0.7rem;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 5px;
+            background: var(--pubg-gold-soft);
+            color: var(--pubg-gold);
+            border: 1px solid var(--pubg-gold);
+            letter-spacing: 0.04em;
+        }
+
+        .sync-status {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 2px;
+        }
+
+        .sync-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--pubg-green);
+            display: inline-block;
+        }
+
+        .sync-dot.local {
+            background: var(--pubg-gold);
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn {
+            padding: 7px 13px;
+            border-radius: 9px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            border: 1px solid var(--border-color);
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.15s ease;
+        }
+
+        .btn:hover {
+            border-color: var(--pink-primary);
+            background: var(--bg-hover);
+        }
+
+        .btn-pink {
+            background: var(--pink-primary);
+            border-color: var(--pink-primary);
+            color: #fff;
+        }
+
+        .btn-pink:hover {
+            background: var(--pink-hover);
+            border-color: var(--pink-hover);
+            color: #fff;
+        }
+
+        .btn-gold {
+            background: var(--pubg-gold-soft);
+            border-color: var(--pubg-gold);
+            color: var(--pubg-gold);
+        }
+
+        .btn-gold:hover {
+            background: var(--pubg-gold);
+            color: #fff;
+        }
+
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 0.78rem;
+            border-radius: 7px;
+        }
+
+        .btn-obs.active {
+            background: var(--pink-soft);
+            border-color: var(--pink-primary);
+            color: var(--pink-primary);
+        }
+
+        .workspace {
+            max-width: 1480px;
+            margin: 22px auto;
+            padding: 0 24px;
+            display: grid;
+            grid-template-columns: 1fr 390px;
+            gap: 22px;
+            align-items: start;
+        }
+
+        body.obs-mode .topbar-hide-obs,
+        body.obs-mode .roster-column {
+            display: none !important;
+        }
+
+        body.obs-mode .workspace {
+            grid-template-columns: minmax(340px, 440px);
+            justify-content: center;
+        }
+
+        .panel {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: var(--shadow-md);
+            overflow: hidden;
+        }
+
+        .roster-header {
+            padding: 18px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .search-box {
+            position: relative;
+            flex: 1;
+            min-width: 220px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 10px 14px 10px 36px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+            font-size: 0.88rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-box input:focus {
+            border-color: var(--pink-primary);
+        }
+
+        .search-box span {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        select.clean-select {
+            padding: 9px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+            font-size: 0.84rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .quick-add-bar {
+            padding: 12px 20px;
+            background: var(--bg-subtle);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .quick-add-bar input {
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            outline: none;
+        }
+
+        .quick-add-bar input:focus {
+            border-color: var(--pink-primary);
+        }
+
+        .roster-table-wrap {
+            overflow-x: auto;
+        }
+
+        table.roster-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .roster-table th {
+            text-align: left;
+            padding: 11px 16px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-subtle);
+        }
+
+        .roster-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.9rem;
+            vertical-align: middle;
+        }
+
+        .roster-row {
+            transition: background-color 0.12s ease;
+        }
+
+        .roster-row:hover {
+            background-color: var(--bg-hover);
+        }
+
+        .roster-row.in-squad {
+            background-color: var(--pink-soft);
+        }
+
+        .viewer-name-cell {
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .viewer-name-cell:hover {
+            color: var(--pink-primary);
+            text-decoration: underline;
+        }
+
+        .time-mono {
+            font-variant-numeric: tabular-nums;
+            font-weight: 700;
+            font-size: 0.95rem;
+            letter-spacing: 0.02em;
+        }
+
+        .time-low {
+            color: var(--pubg-gold);
+        }
+
+        .badge-status {
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 6px;
+            display: inline-block;
+        }
+
+        .badge-playing {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--pubg-green);
+        }
+
+        .badge-standby {
+            background: var(--bg-subtle);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+        }
+
+        .row-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+
+        .squad-panel {
+            background: var(--squad-bg);
+            border: 1px solid var(--pink-border);
+            border-radius: 18px;
+            padding: 18px;
+            position: sticky;
+            top: 84px;
+            box-shadow: var(--shadow-md);
+        }
+
+        .squad-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed var(--border-strong);
+        }
+
+        .squad-title {
+            font-size: 0.95rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .squad-count {
+            font-size: 0.75rem;
+            font-weight: 800;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: var(--pink-primary);
+            color: white;
+        }
+
+        .slot-num {
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 900;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+        .slot-1 { background: #eab308; }
+        .slot-2 { background: #3b82f6; }
+        .slot-3 { background: #10b981; }
+        .slot-4 { background: #ec6b96; }
+
+        .squad-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.15s ease, border-color 0.2s;
+        }
+
+        .squad-card.leader {
+            border-left: 4px solid #eab308;
+            background: var(--bg-subtle);
+            padding: 10px 14px;
+        }
+
+        .squad-card.active-runner {
+            border-color: var(--pink-primary);
+        }
+
+        .squad-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .squad-player-name {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 800;
+            font-size: 0.95rem;
+        }
+
+        .squad-timer {
+            font-variant-numeric: tabular-nums;
+            font-size: 1.2rem;
+            font-weight: 900;
+            color: var(--pink-primary);
+            letter-spacing: 0.03em;
+        }
+
+        .squad-timer.warning {
+            color: var(--pubg-gold);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.55; }
+        }
+
+        .squad-card-controls {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .empty-slot {
+            border: 1.5px dashed var(--border-strong);
+            border-radius: 12px;
+            padding: 13px 14px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: var(--text-muted);
+            font-size: 0.83rem;
+        }
+
+        .drawer-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 17, 23, 0.45);
+            backdrop-filter: blur(2px);
+            z-index: 90;
+        }
+
+        .drawer {
+            position: fixed;
+            top: 0;
+            right: -420px;
+            width: 100%;
+            max-width: 400px;
+            height: 100vh;
+            background: var(--bg-surface);
+            border-left: 1px solid var(--border-color);
+            box-shadow: -10px 0 30px rgba(0, 0, 0, 0.2);
+            z-index: 100;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            transition: right 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            overflow-y: auto;
+        }
+
+        .drawer.open {
+            right: 0;
+        }
+
+        .drawer-section {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px;
+        }
+
+        .drawer-section label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .time-edit-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+        }
+
+        .time-edit-grid input {
+            width: 100%;
+            padding: 8px;
+            text-align: center;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+
+        .log-list {
+            max-height: 220px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .log-item {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            padding: 6px 8px;
+            background: var(--bg-surface);
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 17, 23, 0.55);
+            z-index: 120;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal.open {
+            display: flex;
+        }
+
+        .modal-box {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: var(--shadow-md);
+        }
+
+        .modal-box h3 {
+            margin-bottom: 12px;
+            font-size: 1.05rem;
+        }
+
+        .modal-box input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 9px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+            margin-bottom: 12px;
+        }
+
+        @media (max-width: 960px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+            .squad-panel {
+                position: static;
+                order: -1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand">
+                <div class="brand-icon">🐱</div>
+                <div>
+                    <div class="brand-title">
+                        또롱쓰 시참 스쿼드
+                        <span class="tag-pubg">PUBG SQUAD</span>
+                    </div>
+                    <div class="sync-status" id="sync-status-text">
+                        <span class="sync-dot local" id="sync-dot"></span>
+                        <span id="sync-label">로컬 저장 모드 (클라우드 연결 대기)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="top-actions">
+                <button class="btn btn-obs" id="obs-toggle-btn" onclick="toggleObsMode()" title="우측 스쿼드 송출 창만 남깁니다">
+                    📺 송출 뷰
+                </button>
+                <button class="btn topbar-hide-obs" id="theme-btn" onclick="toggleTheme()">
+                    🌙 다크
+                </button>
+                <button class="btn topbar-hide-obs" onclick="openBackupModal()">
+                    📦 기존 데이터 불러오기
+                </button>
+                <button class="btn btn-pink topbar-hide-obs" id="auth-btn" onclick="handleAuthClick()">
+                    🔐 관리자 로그인
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="workspace">
+        <section class="panel roster-column">
+            <div class="roster-header">
+                <div class="search-box">
+                    <span>🔍</span>
+                    <input type="text" id="search-input" placeholder="시청자 닉네임 검색 후 바로 START..." oninput="renderRoster()">
+                </div>
+                <div class="filter-group">
+                    <select class="clean-select" id="sort-select" onchange="renderRoster()">
+                        <option value="recent">최근 활동 순</option>
+                        <option value="time">남은 시간 많은 순</option>
+                        <option value="name">닉네임 가나다 순</option>
+                    </select>
+                    <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;" id="roster-count">총 0명</span>
+                </div>
+            </div>
+
+            <div class="quick-add-bar" id="quick-add-bar" style="display: none;">
+                <input type="text" id="new-name" placeholder="새 시청자 닉네임" style="flex: 1; min-width: 140px;"
+                       onkeydown="if(event.key==='Enter') addNewViewer()">
+                <input type="number" id="new-hours" placeholder="시간(h)" value="1" min="0" max="99" style="width: 78px; text-align: center;">
+                <button class="btn btn-pink" onclick="addNewViewer()">+ 시참 등록</button>
+            </div>
+
+            <div class="roster-table-wrap">
+                <table class="roster-table">
+                    <thead>
+                        <tr>
+                            <th>시청자 닉네임</th>
+                            <th>남은 시간</th>
+                            <th>상태</th>
+                            <th style="text-align: right;">빠른 제어</th>
+                        </tr>
+                    </thead>
+                    <tbody id="roster-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <aside class="squad-panel">
+            <div class="squad-header">
+                <div class="squad-title">
+                    🎮 LIVE SQUAD 현황
+                </div>
+                <span class="squad-count" id="squad-count-badge">시참 0 / 3</span>
+            </div>
+
+            <div class="squad-card leader">
+                <div class="squad-card-top">
+                    <div class="squad-player-name">
+                        <span class="slot-num slot-1">1</span>
+                        <span>또롱쓰</span>
+                        <span style="font-size: 0.72rem; color: var(--pubg-gold); font-weight: 700;">👑 파티장</span>
+                    </div>
+                    <span style="font-size: 0.76rem; color: var(--text-muted); font-weight: 600;">ON AIR</span>
+                </div>
+            </div>
+
+            <div id="squad-slots-container"></div>
+        </aside>
+    </main>
+
+    <div class="drawer-backdrop" id="drawer-backdrop" onclick="closeDrawer()"></div>
+    <div class="drawer" id="detail-drawer">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="font-size: 1.1rem; font-weight: 800;">⚙️ 시청자 상세 관리</h3>
+            <button class="btn btn-sm" onclick="closeDrawer()">✕ 닫기</button>
+        </div>
+
+        <div class="drawer-section">
+            <label>닉네임 수정</label>
+            <div style="display: flex; gap: 6px;">
+                <input type="text" id="edit-name" style="flex:1; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-primary);">
+                <button class="btn btn-pink btn-sm admin-only" onclick="saveEditedName()">저장</button>
+            </div>
+        </div>
+
+        <div class="drawer-section">
+            <label>보유 시간 정밀 수정 (시 : 분 : 초)</label>
+            <div class="time-edit-grid">
+                <input type="number" id="edit-h" min="0" max="999">
+                <input type="number" id="edit-m" min="0" max="59">
+                <input type="number" id="edit-s" min="0" max="59">
+            </div>
+            <div style="display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap;" class="admin-only">
+                <button class="btn btn-sm btn-gold" onclick="adjustDrawerMinutes(30)">+30분</button>
+                <button class="btn btn-sm btn-gold" onclick="adjustDrawerMinutes(60)">+1시간</button>
+                <button class="btn btn-sm" onclick="adjustDrawerMinutes(-10)">-10분</button>
+                <button class="btn btn-sm btn-pink" style="margin-left: auto;" onclick="saveEditedTime()">시간 적용</button>
+            </div>
+        </div>
+
+        <div class="drawer-section" style="flex: 1;">
+            <label>📝 시간 충전 및 플레이 기록</label>
+            <div class="log-list" id="drawer-logs"></div>
+        </div>
+
+        <button class="btn admin-only" style="border-color: var(--pubg-red); color: var(--pubg-red); justify-content: center;" onclick="deleteCurrentViewer()">
+            🗑️ 이 시청자 데이터 삭제
+        </button>
+    </div>
+
+    <div class="modal" id="login-modal">
+        <div class="modal-box">
+            <h3>🔐 관리자 인증</h3>
+            <p style="font-size: 0.83rem; color: var(--text-secondary); margin-bottom: 12px;">
+                관리자 비밀번호를 입력하면 시간 추가 및 스쿼드 제어가 활성화됩니다.
+            </p>
+            <input type="password" id="admin-pw-input" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter') submitLogin()">
+            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                <button class="btn" onclick="closeModal('login-modal')">취소</button>
+                <button class="btn btn-pink" onclick="submitLogin()">로그인</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="backup-modal">
+        <div class="modal-box">
+            <h3>📦 기존 데이터 가져오기 / 내보내기</h3>
+            <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 12px;">
+                이전 v2.3.0에서 백업한 <b>.json 파일</b>을 불러오면 현재 명단으로 자동 변환됩니다.
+            </p>
+            <input type="file" id="import-file" accept=".json" onchange="importJsonFile(event)">
+            <div style="display: flex; justify-content: space-between; gap: 8px; margin-top: 8px;">
+                <button class="btn btn-gold" onclick="exportJsonFile()">📥 현재 데이터 백업</button>
+                <button class="btn" onclick="closeModal('backup-modal')">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "",
+            authDomain: "",
+            projectId: "",
+            storageBucket: "",
+            messagingSenderId: "",
+            appId: ""
+        };
+
+        let db = null;
+        let docRef = null;
+        let isRemoteUpdate = false;
+
+        if (firebaseConfig.apiKey && firebaseConfig.projectId) {
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                docRef = doc(db, "ttorong_squad", "live_state_v3");
+
+                document.getElementById('sync-dot').classList.remove('local');
+                document.getElementById('sync-label').textContent = '실시간 클라우드 동기화 연결됨 (매니저 공유 중)';
+
+                onSnapshot(docRef, (snapshot) => {
+                    if (snapshot.exists()) {
+                        const data = snapshot.data();
+                        if (Array.isArray(data.viewers)) {
+                            isRemoteUpdate = true;
+                            window.state.viewers = data.viewers;
+                            window.renderAll();
+                            isRemoteUpdate = false;
+                        }
+                    }
+                });
+            } catch (err) {
+                console.error("Firebase 연결 오류:", err);
+            }
+        }
+
+        window.pushToCloud = async function (viewersData) {
+            localStorage.setItem('ttorong_squad_v3', JSON.stringify(viewersData));
+            if (docRef && !isRemoteUpdate) {
+                try {
+                    await setDoc(docRef, {
+                        viewers: viewersData,
+                        updatedAt: Date.now()
+                    });
+                } catch (err) {
+                    console.error("클라우드 저장 실패:", err);
+                }
+            }
+        };
+    </script>
+
+    <script>
+        const ADMIN_PW = "ddorong2025";
+
+        window.state = {
+            viewers: [],
+            isAdmin: sessionStorage.getItem('ttorong_admin') === '1',
+            selectedId: null,
+            obsMode: false
+        };
+
+        function loadInitialData() {
+            const v3Data = localStorage.getItem('ttorong_squad_v3');
+            if (v3Data) {
+                try {
+                    window.state.viewers = JSON.parse(v3Data);
+                    return;
+                } catch (e) {}
+            }
+
+            const legacyData = localStorage.getItem('timeManagerTimers');
+            if (legacyData) {
+                try {
+                    const parsed = JSON.parse(legacyData);
+                    window.state.viewers = migrateLegacyTimers(parsed);
+                    saveState();
+                } catch (e) {}
+            }
+        }
+
+        function migrateLegacyTimers(legacyList) {
+            return legacyList.map((t, idx) => {
+                const baseSec = ((t.totalHours || 0) * 3600) + ((t.totalMinutes || 0) * 60) + (t.totalSeconds || 0);
+                return {
+                    id: String(t.id ?? Date.now() + idx),
+                    name: t.name || '익명 시청자',
+                    remainingSeconds: Math.max(0, baseSec - (t.currentTime || 0)),
+                    isRunning: false,
+                    startedAt: null,
+                    lastUsed: t.lastUsed || Date.now(),
+                    logs: Array.isArray(t.usageLog) ? t.usageLog : []
+                };
+            });
+        }
+
+        function saveState() {
+            if (typeof window.pushToCloud === 'function') {
+                window.pushToCloud(window.state.viewers);
+            } else {
+                localStorage.setItem('ttorong_squad_v3', JSON.stringify(window.state.viewers));
+            }
+        }
+
+        function getLiveRemaining(viewer) {
+            if (!viewer.isRunning || !viewer.startedAt) {
+                return Math.max(0, viewer.remainingSeconds);
+            }
+            const elapsed = Math.floor((Date.now() - viewer.startedAt) / 1000);
+            return Math.max(0, viewer.remainingSeconds - elapsed);
+        }
+
+        function formatHMS(sec) {
+            const s = Math.max(0, Math.floor(sec));
+            const h = Math.floor(s / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            const r = s % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+        }
+
+        setInterval(() => {
+            let needFullRender = false;
+
+            window.state.viewers.forEach(v => {
+                if (v.isRunning) {
+                    const liveSec = getLiveRemaining(v);
+                    const formatted = formatHMS(liveSec);
+
+                    document.querySelectorAll(`[data-live-timer="${v.id}"]`).forEach(el => {
+                        el.textContent = formatted;
+                        if (liveSec <= 600) el.classList.add('warning');
+                        else el.classList.remove('warning');
+                    });
+
+                    if (liveSec <= 0) {
+                        v.isRunning = false;
+                        v.startedAt = null;
+                        v.remainingSeconds = 0;
+                        v.logs.unshift(`${nowStr()} | 시간 모두 소진 (자동 종료)`);
+                        needFullRender = true;
+                    }
+                }
+            });
+
+            if (needFullRender) {
+                saveState();
+                renderAll();
+            }
+        }, 1000);
+
+        function startViewer(id) {
+            if (!window.state.isAdmin) return alert('관리자 로그인 후 제어할 수 있습니다.');
+
+            const activeSquad = window.state.viewers.filter(v => v.isRunning);
+            if (activeSquad.length >= 3) {
+                return alert('배그 스쿼드는 스트리머 포함 4인(시참 최대 3명)까지만 가능합니다!\n기존 인원을 먼저 STOP 해주세요.');
+            }
+
+            const v = window.state.viewers.find(item => item.id === id);
+            if (!v) return;
+            if (v.remainingSeconds <= 0) return alert('보유 시간이 없습니다. 먼저 +1시간을 충전해주세요!');
+
+            v.isRunning = true;
+            v.startedAt = Date.now();
+            v.lastUsed = Date.now();
+
+            saveState();
+            renderAll();
+        }
+
+        function stopViewer(id) {
+            if (!window.state.isAdmin) return alert('관리자 로그인 후 제어할 수 있습니다.');
+
+            const v = window.state.viewers.find(item => item.id === id);
+            if (!v || !v.isRunning) return;
+
+            const usedSec = Math.floor((Date.now() - v.startedAt) / 1000);
+            const finalRemaining = Math.max(0, v.remainingSeconds - usedSec);
+
+            v.remainingSeconds = finalRemaining;
+            v.isRunning = false;
+            v.startedAt = null;
+            v.lastUsed = Date.now();
+
+            const usedMin = Math.max(1, Math.round(usedSec / 60));
+            v.logs.unshift(`${nowStr()} | 플레이 종료 (${usedMin}분 차감 → 잔여 ${formatHMS(finalRemaining)})`);
+            if (v.logs.length > 30) v.logs.length = 30;
+
+            saveState();
+            renderAll();
+        }
+
+        function addOneHour(id) {
+            if (!window.state.isAdmin) return alert('관리자 로그인 후 충전할 수 있습니다.');
+
+            const v = window.state.viewers.find(item => item.id === id);
+            if (!v) return;
+
+            v.remainingSeconds += 3600;
+            v.lastUsed = Date.now();
+            v.logs.unshift(`${nowStr()} | +1시간 충전 완료`);
+
+            saveState();
+            renderAll();
+        }
+
+        function addNewViewer() {
+            if (!window.state.isAdmin) return;
+            const nameInput = document.getElementById('new-name');
+            const hoursInput = document.getElementById('new-hours');
+            const name = nameInput.value.trim();
+            const hours = Math.max(0, parseInt(hoursInput.value) || 0);
+
+            if (!name) return alert('시청자 닉네임을 입력해주세요.');
+
+            const existing = window.state.viewers.find(v => v.name.toLowerCase() === name.toLowerCase());
+            if (existing) {
+                if (confirm(`이미 등록된 '${existing.name}'님이 있습니다. ${hours}시간을 추가할까요?`)) {
+                    existing.remainingSeconds += hours * 3600;
+                    existing.lastUsed = Date.now();
+                    existing.logs.unshift(`${nowStr()} | +${hours}시간 추가 충전`);
+                    nameInput.value = '';
+                    saveState();
+                    renderAll();
+                }
+                return;
+            }
+
+            window.state.viewers.unshift({
+                id: String(Date.now()),
+                name,
+                remainingSeconds: hours * 3600,
+                isRunning: false,
+                startedAt: null,
+                lastUsed: Date.now(),
+                logs: [`${nowStr()} | 신규 등록 (${hours}시간)`]
+            });
+
+            nameInput.value = '';
+            saveState();
+            renderAll();
+        }
+
+        window.renderAll = function () {
+            updateAdminUI();
+            renderSquad();
+            renderRoster();
+        };
+
+        function renderSquad() {
+            const container = document.getElementById('squad-slots-container');
+            const activeList = window.state.viewers
+                .filter(v => v.isRunning)
+                .sort((a, b) => (a.startedAt || 0) - (b.startedAt || 0));
+
+            document.getElementById('squad-count-badge').textContent = `시참 ${activeList.length} / 3`;
+
+            let html = '';
+            for (let i = 0; i < 3; i++) {
+                const slotNumber = i + 2;
+                const viewer = activeList[i];
+
+                if (viewer) {
+                    const liveSec = getLiveRemaining(viewer);
+                    const isWarn = liveSec <= 600;
+                    html += `
+                        <div class="squad-card active-runner">
+                            <div class="squad-card-top">
+                                <div class="squad-player-name">
+                                    <span class="slot-num slot-${slotNumber}">${slotNumber}</span>
+                                    <span>${escapeHtml(viewer.name)}</span>
+                                </div>
+                                <div class="squad-timer ${isWarn ? 'warning' : ''}" data-live-timer="${viewer.id}">
+                                    ${formatHMS(liveSec)}
+                                </div>
+                            </div>
+                            ${window.state.isAdmin ? `
+                            <div class="squad-card-controls">
+                                <button class="btn btn-sm btn-gold" onclick="addOneHour('${viewer.id}')">+1시간</button>
+                                <div style="display:flex; gap:5px;">
+                                    <button class="btn btn-sm" onclick="openDrawer('${viewer.id}')">상세</button>
+                                    <button class="btn btn-sm btn-pink" onclick="stopViewer('${viewer.id}')">⏸ STOP</button>
+                                </div>
+                            </div>` : ''}
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="empty-slot">
+                            <span class="slot-num slot-${slotNumber}" style="opacity:0.45;">${slotNumber}</span>
+                            <span>시참 대기 슬롯 (비어 있음)</span>
+                        </div>
+                    `;
+                }
+            }
+            container.innerHTML = html;
+        }
+
+        function renderRoster() {
+            const tbody = document.getElementById('roster-tbody');
+            const query = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+            const sortBy = document.getElementById('sort-select')?.value || 'recent';
+
+            let list = window.state.viewers.filter(v => v.name.toLowerCase().includes(query));
+
+            list.sort((a, b) => {
+                if (a.isRunning !== b.isRunning) return a.isRunning ? -1 : 1;
+                if (sortBy === 'time') return getLiveRemaining(b) - getLiveRemaining(a);
+                if (sortBy === 'name') return a.name.localeCompare(b.name, 'ko');
+                return (b.lastUsed || 0) - (a.lastUsed || 0);
+            });
+
+            document.getElementById('roster-count').textContent = `총 ${list.length}명`;
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding: 36px; color: var(--text-muted);">표시할 시청자가 없습니다.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(v => {
+                const liveSec = getLiveRemaining(v);
+                return `
+                    <tr class="roster-row ${v.isRunning ? 'in-squad' : ''}">
+                        <td>
+                            <span class="viewer-name-cell" onclick="openDrawer('${v.id}')">
+                                ${v.isRunning ? '🎮' : '👤'} ${escapeHtml(v.name)}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="time-mono ${liveSec <= 600 && liveSec > 0 ? 'time-low' : ''}" data-live-timer="${v.id}">
+                                ${formatHMS(liveSec)}
+                            </span>
+                        </td>
+                        <td>
+                            ${v.isRunning
+                                ? `<span class="badge-status badge-playing">참여 중</span>`
+                                : `<span class="badge-status badge-standby">대기 중</span>`}
+                        </td>
+                        <td>
+                            <div class="row-actions">
+                                ${window.state.isAdmin ? `
+                                    <button class="btn btn-sm btn-gold" onclick="addOneHour('${v.id}')">+1시간</button>
+                                    ${v.isRunning
+                                        ? `<button class="btn btn-sm" onclick="stopViewer('${v.id}')">STOP</button>`
+                                        : `<button class="btn btn-sm btn-pink" onclick="startViewer('${v.id}')">▶ START</button>`}
+                                ` : `
+                                    <button class="btn btn-sm" onclick="openDrawer('${v.id}')">기록</button>
+                                `}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openDrawer(id) {
+            const v = window.state.viewers.find(item => item.id === id);
+            if (!v) return;
+
+            window.state.selectedId = id;
+            const liveSec = getLiveRemaining(v);
+
+            document.getElementById('edit-name').value = v.name;
+            document.getElementById('edit-h').value = Math.floor(liveSec / 3600);
+            document.getElementById('edit-m').value = Math.floor((liveSec % 3600) / 60);
+            document.getElementById('edit-s').value = liveSec % 60;
+
+            const logsEl = document.getElementById('drawer-logs');
+            logsEl.innerHTML = (v.logs && v.logs.length > 0)
+                ? v.logs.map(l => `<div class="log-item">${escapeHtml(l)}</div>`).join('')
+                : `<div class="log-item" style="color:var(--text-muted);">기록이 없습니다.</div>`;
+
+            document.getElementById('drawer-backdrop').style.display = 'block';
+            document.getElementById('detail-drawer').classList.add('open');
+        }
+
+        function closeDrawer() {
+            document.getElementById('drawer-backdrop').style.display = 'none';
+            document.getElementById('detail-drawer').classList.remove('open');
+            window.state.selectedId = null;
+        }
+
+        function saveEditedName() {
+            if (!window.state.isAdmin) return;
+            const v = window.state.viewers.find(item => item.id === window.state.selectedId);
+            const newName = document.getElementById('edit-name').value.trim();
+            if (v && newName) {
+                v.name = newName;
+                saveState();
+                renderAll();
+                alert('닉네임이 변경되었습니다.');
+            }
+        }
+
+        function adjustDrawerMinutes(diffMin) {
+            const h = parseInt(document.getElementById('edit-h').value) || 0;
+            const m = parseInt(document.getElementById('edit-m').value) || 0;
+            const s = parseInt(document.getElementById('edit-s').value) || 0;
+            const nextTotal = Math.max(0, (h * 3600 + m * 60 + s) + (diffMin * 60));
+
+            document.getElementById('edit-h').value = Math.floor(nextTotal / 3600);
+            document.getElementById('edit-m').value = Math.floor((nextTotal % 3600) / 60);
+            document.getElementById('edit-s').value = nextTotal % 60;
+        }
+
+        function saveEditedTime() {
+            if (!window.state.isAdmin) return;
+            const v = window.state.viewers.find(item => item.id === window.state.selectedId);
+            if (!v) return;
+
+            const h = Math.max(0, parseInt(document.getElementById('edit-h').value) || 0);
+            const m = Math.max(0, parseInt(document.getElementById('edit-m').value) || 0);
+            const s = Math.max(0, parseInt(document.getElementById('edit-s').value) || 0);
+            const newTotal = h * 3600 + m * 60 + s;
+
+            v.remainingSeconds = newTotal;
+            if (v.isRunning) v.startedAt = Date.now();
+            v.logs.unshift(`${nowStr()} | 시간 수동 설정 (${formatHMS(newTotal)})`);
+
+            saveState();
+            renderAll();
+            openDrawer(v.id);
+        }
+
+        function deleteCurrentViewer() {
+            if (!window.state.isAdmin) return;
+            const v = window.state.viewers.find(item => item.id === window.state.selectedId);
+            if (!v) return;
+            if (confirm(`'${v.name}' 시청자 데이터를 삭제할까요?`)) {
+                window.state.viewers = window.state.viewers.filter(item => item.id !== v.id);
+                closeDrawer();
+                saveState();
+                renderAll();
+            }
+        }
+
+        function handleAuthClick() {
+            if (window.state.isAdmin) {
+                window.state.isAdmin = false;
+                sessionStorage.removeItem('ttorong_admin');
+                renderAll();
+            } else {
+                document.getElementById('login-modal').classList.add('open');
+                setTimeout(() => document.getElementById('admin-pw-input').focus(), 50);
+            }
+        }
+
+        function submitLogin() {
+            const pw = document.getElementById('admin-pw-input').value;
+            if (pw === ADMIN_PW) {
+                window.state.isAdmin = true;
+                sessionStorage.setItem('ttorong_admin', '1');
+                document.getElementById('admin-pw-input').value = '';
+                closeModal('login-modal');
+                renderAll();
+            } else {
+                alert('비밀번호가 일치하지 않습니다.');
+            }
+        }
+
+        function updateAdminUI() {
+            const authBtn = document.getElementById('auth-btn');
+            const quickBar = document.getElementById('quick-add-bar');
+            authBtn.textContent = window.state.isAdmin ? '🔓 관리자 로그아웃' : '🔐 관리자 로그인';
+            quickBar.style.display = window.state.isAdmin ? 'flex' : 'none';
+
+            document.querySelectorAll('.admin-only').forEach(el => {
+                el.style.display = window.state.isAdmin ? '' : 'none';
+            });
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const isDark = html.getAttribute('data-theme') === 'dark';
+            html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+            document.getElementById('theme-btn').textContent = isDark ? '🌙 다크' : '☀️ 라이트';
+        }
+
+        function toggleObsMode() {
+            window.state.obsMode = !window.state.obsMode;
+            document.body.classList.toggle('obs-mode', window.state.obsMode);
+            const btn = document.getElementById('obs-toggle-btn');
+            btn.classList.toggle('active', window.state.obsMode);
+            btn.textContent = window.state.obsMode ? '📋 전체 관리 뷰' : '📺 송출 뷰';
+        }
+
+        function openBackupModal() { document.getElementById('backup-modal').classList.add('open'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+        function importJsonFile(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const data = JSON.parse(ev.target.result);
+                    if (Array.isArray(data.timers)) {
+                        window.state.viewers = migrateLegacyTimers(data.timers);
+                    } else if (Array.isArray(data.viewers)) {
+                        window.state.viewers = data.viewers;
+                    } else {
+                        return alert('올바른 백업 JSON 형식이 아닙니다.');
+                    }
+                    saveState();
+                    renderAll();
+                    closeModal('backup-modal');
+                    alert(`총 ${window.state.viewers.length}명의 시청자 데이터를 성공적으로 불러왔습니다!`);
+                } catch (err) {
+                    alert('파일 읽기 오류: ' + err.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function exportJsonFile() {
+            const blob = new Blob([JSON.stringify({ version: '3.0', viewers: window.state.viewers }, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `ttorong-squad-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+        }
+
+        function nowStr() {
+            const d = new Date();
+            return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = String(str ?? '');
+            return div.innerHTML;
+        }
+
+        loadInitialData();
+        renderAll();
+    </script>
+</body>
+
+</html>
