@@ -554,9 +554,13 @@ table.roster-table {
     flex-shrink: 0;
 }
 
-.slot-1 { background: #3b82f6; }
-.slot-2 { background: #10b981; }
-.slot-3 { background: #d64566; }
+.slot-1,
+.slot-2,
+.slot-3 {
+    background: var(--bg-subtle);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-strong);
+}
 
 .squad-card {
     background: var(--bg-surface);
