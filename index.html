@@ -9,7 +9,6 @@
     <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
     <style>
         :root {
-            /* 라이트 모드: 실버 화이트 + 택티컬 차콜 + 보급 골드 */
             --bg-body: #f3f4f6;
             --bg-surface: #ffffff;
             --bg-subtle: #f8f9fa;
@@ -39,7 +38,6 @@
         }
 
         [data-theme="dark"] {
-            /* 다크 모드: 딥 카본 블랙 + 눈이 편한 저채도 더스티 로즈 */
             --bg-body: #0b0d10;
             --bg-surface: #13161b;
             --bg-subtle: #1a1e25;
@@ -110,7 +108,6 @@
             gap: 12px;
         }
 
-        /* 라이트/다크 공통 그라데이션 DDR 로고 */
         .brand-badge {
             width: 36px;
             height: 36px;
@@ -186,6 +183,7 @@
             justify-content: center;
             gap: 5px;
             transition: all 0.15s ease;
+            white-space: nowrap;
         }
 
         .btn:hover {
@@ -236,7 +234,6 @@
             filter: brightness(0.92);
         }
 
-        /* 빨간색 X 삭제 아이콘 버튼 */
         .btn-delete-x {
             width: 28px;
             height: 28px;
@@ -245,7 +242,7 @@
             border: 1px solid rgba(220, 38, 38, 0.25);
             background: var(--pubg-red-soft);
             color: var(--pubg-red);
-            font-size: 0.85rem;
+            font-size: 0.84rem;
             font-weight: 800;
             line-height: 1;
         }
@@ -262,6 +259,12 @@
             border-radius: 6px;
         }
 
+        .btn-xs {
+            padding: 4px 8px;
+            font-size: 0.72rem;
+            border-radius: 5px;
+        }
+
         .btn-obs.active {
             background: var(--rose-soft);
             border-color: var(--rose-border);
@@ -274,7 +277,7 @@
             margin: 24px auto;
             padding: 0 24px;
             display: grid;
-            grid-template-columns: 1fr 380px;
+            grid-template-columns: 1fr 370px;
             gap: 24px;
             align-items: start;
         }
@@ -285,7 +288,7 @@
         }
 
         body.obs-mode .workspace {
-            grid-template-columns: minmax(340px, 420px);
+            grid-template-columns: minmax(320px, 400px);
             justify-content: center;
         }
 
@@ -358,7 +361,6 @@
             cursor: pointer;
         }
 
-        /* 관리자 전용 시청자 추가 바 */
         .quick-add-bar {
             padding: 12px 20px;
             background: var(--bg-subtle);
@@ -395,17 +397,18 @@
 
         .roster-table th {
             text-align: left;
-            padding: 11px 18px;
+            padding: 11px 16px;
             font-size: 0.75rem;
             font-weight: 700;
             color: var(--text-muted);
             letter-spacing: 0.03em;
             border-bottom: 1px solid var(--border-color);
             background: var(--bg-subtle);
+            white-space: nowrap;
         }
 
         .roster-table td {
-            padding: 12px 18px;
+            padding: 11px 16px;
             border-bottom: 1px solid var(--border-color);
             font-size: 0.9rem;
             vertical-align: middle;
@@ -441,6 +444,7 @@
             font-weight: 700;
             font-size: 0.94rem;
             letter-spacing: 0.02em;
+            white-space: nowrap;
         }
 
         .time-low {
@@ -455,6 +459,7 @@
             display: inline-flex;
             align-items: center;
             gap: 5px;
+            white-space: nowrap;
         }
 
         .badge-playing {
@@ -476,19 +481,19 @@
             border: 1px solid var(--border-color);
         }
 
-        .row-actions {
+        .manage-actions {
             display: flex;
             align-items: center;
-            justify-content: flex-end;
             gap: 6px;
+            flex-wrap: nowrap;
         }
 
-        /* 우측 고정 사이드 패널: LIVE SQUAD (시참 3슬롯 전용) */
+        /* 우측 고정 사이드 패널: 초슬림 1줄 LIVE SQUAD */
         .squad-panel {
             background: var(--bg-surface);
             border: 1px solid var(--border-color);
             border-radius: 14px;
-            padding: 18px;
+            padding: 16px;
             position: sticky;
             top: 84px;
             box-shadow: var(--shadow-md);
@@ -498,35 +503,35 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 14px;
-            padding-bottom: 12px;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
             border-bottom: 1px solid var(--border-color);
         }
 
         .squad-title {
-            font-size: 0.92rem;
+            font-size: 0.9rem;
             font-weight: 800;
             letter-spacing: -0.01em;
             display: flex;
             align-items: center;
-            gap: 7px;
+            gap: 6px;
         }
 
         .squad-count {
-            font-size: 0.74rem;
+            font-size: 0.72rem;
             font-weight: 800;
-            padding: 3px 9px;
-            border-radius: 6px;
+            padding: 2px 8px;
+            border-radius: 5px;
             background: var(--rose-soft);
             color: var(--rose-point);
             border: 1px solid var(--rose-border);
         }
 
         .slot-num {
-            width: 22px;
-            height: 22px;
+            width: 21px;
+            height: 21px;
             border-radius: 5px;
-            font-size: 0.74rem;
+            font-size: 0.72rem;
             font-weight: 900;
             display: inline-flex;
             align-items: center;
@@ -539,46 +544,53 @@
         .slot-2 { background: #10b981; }
         .slot-3 { background: #d64566; }
 
+        /* 1줄 초슬림 라이브 카드 */
         .squad-card {
-            background: var(--bg-subtle);
-            border: 1px solid var(--border-color);
+            background: var(--bg-surface);
+            border: 1px solid var(--border-strong);
             border-radius: 10px;
-            padding: 13px 14px;
-            margin-bottom: 10px;
-            transition: border-color 0.2s, transform 0.15s;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            box-shadow: var(--shadow-xs);
         }
 
         .squad-card:last-child {
             margin-bottom: 0;
         }
 
-        .squad-card.active-runner {
-            background: var(--bg-surface);
-            border-color: var(--border-strong);
-            box-shadow: var(--shadow-xs);
-        }
-
-        .squad-card-top {
+        .squad-player-info {
             display: flex;
-            justify-content: space-between;
             align-items: center;
             gap: 8px;
+            min-width: 0;
+            flex: 1;
         }
 
         .squad-player-name {
+            font-weight: 800;
+            font-size: 0.92rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .squad-right {
             display: flex;
             align-items: center;
-            gap: 9px;
-            font-weight: 800;
-            font-size: 0.95rem;
+            gap: 8px;
+            flex-shrink: 0;
         }
 
         .squad-timer {
             font-variant-numeric: tabular-nums;
-            font-size: 1.18rem;
+            font-size: 1.05rem;
             font-weight: 800;
             color: var(--text-primary);
-            letter-spacing: 0.03em;
+            letter-spacing: 0.02em;
         }
 
         .squad-timer.warning {
@@ -591,26 +603,16 @@
             50% { opacity: 0.5; }
         }
 
-        .squad-card-controls {
-            margin-top: 10px;
-            padding-top: 9px;
-            border-top: 1px solid var(--border-color);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 6px;
-        }
-
         .empty-slot {
             border: 1px dashed var(--border-strong);
             border-radius: 10px;
-            padding: 13px 14px;
-            margin-bottom: 10px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
             display: flex;
             align-items: center;
-            gap: 9px;
+            gap: 8px;
             color: var(--text-muted);
-            font-size: 0.82rem;
+            font-size: 0.8rem;
         }
 
         .empty-slot:last-child {
@@ -700,7 +702,7 @@
             border: 1px solid var(--border-color);
         }
 
-        /* 화면 정중앙 모달 (로그인, 백업, 삭제 확인 공용) */
+        /* 모달 */
         .modal {
             display: none;
             position: fixed;
@@ -801,7 +803,7 @@
     </header>
 
     <main class="workspace">
-        <!-- 좌측: 시청자 명단 및 빠른 제어 -->
+        <!-- 좌측: 시청자 명단 및 제어 -->
         <section class="panel roster-column">
             <div class="roster-header">
                 <div class="search-box">
@@ -830,10 +832,11 @@
                 <table class="roster-table">
                     <thead>
                         <tr>
+                            <th style="width: 96px;">상태</th>
                             <th>시청자 닉네임</th>
                             <th>남은 시간</th>
-                            <th>상태</th>
-                            <th style="text-align: right;">관리</th>
+                            <th>관리</th>
+                            <th style="width: 52px; text-align: right;">삭제</th>
                         </tr>
                     </thead>
                     <tbody id="roster-tbody"></tbody>
@@ -841,7 +844,7 @@
             </div>
         </section>
 
-        <!-- 우측: LIVE SQUAD (시참 3슬롯 전용) -->
+        <!-- 우측: 초슬림 LIVE SQUAD (방송 송출용) -->
         <aside class="squad-panel">
             <div class="squad-header">
                 <div class="squad-title">
@@ -928,7 +931,7 @@
         <div class="modal-box">
             <h3>🔐 관리자 로그인</h3>
             <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 12px;">
-                관리자 비밀번호를 입력하면 시청자 추가·삭제 및 타이머 제어가 가능합니다.
+                한 번 로그인하면 로그아웃을 누르기 전까지 이 PC에서 자동 유지됩니다.
             </p>
             <input type="password" id="admin-pw-input" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter') submitLogin()">
             <div style="display: flex; justify-content: flex-end; gap: 8px;">
@@ -1012,10 +1015,11 @@
 
     <script>
         const ADMIN_PW = "ddr2026";
+        const ADMIN_STORAGE_KEY = "ttorong_admin_persist_v1";
 
         window.state = {
             viewers: [],
-            isAdmin: sessionStorage.getItem('ttorong_admin') === '1',
+            isAdmin: localStorage.getItem(ADMIN_STORAGE_KEY) === '1',
             selectedId: null,
             pendingDeleteId: null,
             obsMode: false
@@ -1202,7 +1206,6 @@
             renderAll();
         }
 
-        /* 화면 중앙 삭제 확인 모달 열기 */
         function openDeleteModal(id) {
             if (!window.state.isAdmin) return alert('관리자 로그인 후 삭제할 수 있습니다.');
             const v = window.state.viewers.find(item => item.id === id);
@@ -1232,6 +1235,7 @@
             renderRoster();
         };
 
+        /* 우측 초슬림 1줄 LIVE SQUAD 카드 렌더링 */
         function renderSquad() {
             const container = document.getElementById('squad-slots-container');
             const activeList = window.state.viewers
@@ -1249,24 +1253,19 @@
                     const liveSec = getLiveRemaining(viewer);
                     const isWarn = liveSec <= 600;
                     html += `
-                        <div class="squad-card active-runner">
-                            <div class="squad-card-top">
-                                <div class="squad-player-name">
-                                    <span class="slot-num slot-${slotNumber}">${slotNumber}</span>
-                                    <span>${escapeHtml(viewer.name)}</span>
-                                </div>
-                                <div class="squad-timer ${isWarn ? 'warning' : ''}" data-live-timer="${viewer.id}">
-                                    ${formatHMS(liveSec)}
-                                </div>
+                        <div class="squad-card">
+                            <div class="squad-player-info">
+                                <span class="slot-num slot-${slotNumber}">${slotNumber}</span>
+                                <span class="squad-player-name">${escapeHtml(viewer.name)}</span>
                             </div>
-                            ${window.state.isAdmin ? `
-                            <div class="squad-card-controls">
-                                <button class="btn btn-sm btn-gold" onclick="addOneHour('${viewer.id}')">+1시간</button>
-                                <div style="display:flex; gap:5px;">
-                                    <button class="btn btn-sm" onclick="openDrawer('${viewer.id}')">시간 조절</button>
-                                    <button class="btn btn-sm btn-rose" onclick="stopViewer('${viewer.id}')">⏸ STOP</button>
-                                </div>
-                            </div>` : ''}
+                            <div class="squad-right">
+                                <span class="squad-timer ${isWarn ? 'warning' : ''}" data-live-timer="${viewer.id}">
+                                    ${formatHMS(liveSec)}
+                                </span>
+                                ${window.state.isAdmin ? `
+                                    <button class="btn btn-xs btn-rose" onclick="stopViewer('${viewer.id}')">STOP</button>
+                                ` : ''}
+                            </div>
                         </div>
                     `;
                 } else {
@@ -1281,6 +1280,7 @@
             container.innerHTML = html;
         }
 
+        /* 좌측 명단 렌더링: 상태(좌측) -> 닉네임 -> 남은 시간 -> 관리 -> 삭제(우측 끝) */
         function renderRoster() {
             const tbody = document.getElementById('roster-tbody');
             const query = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
@@ -1298,7 +1298,7 @@
             document.getElementById('roster-count').textContent = `총 ${list.length}명`;
 
             if (list.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding: 40px; color: var(--text-muted);">등록된 시청자가 없습니다.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 40px; color: var(--text-muted);">등록된 시청자가 없습니다.</td></tr>`;
                 return;
             }
 
@@ -1306,6 +1306,11 @@
                 const liveSec = getLiveRemaining(v);
                 return `
                     <tr class="roster-row ${v.isRunning ? 'in-squad' : ''}">
+                        <td>
+                            ${v.isRunning
+                                ? `<span class="badge-status badge-playing">참여 중</span>`
+                                : `<span class="badge-status badge-standby">대기 중</span>`}
+                        </td>
                         <td>
                             <span class="viewer-name-cell" onclick="openDrawer('${v.id}')">
                                 ${escapeHtml(v.name)}
@@ -1317,23 +1322,22 @@
                             </span>
                         </td>
                         <td>
-                            ${v.isRunning
-                                ? `<span class="badge-status badge-playing">참여 중</span>`
-                                : `<span class="badge-status badge-standby">대기 중</span>`}
-                        </td>
-                        <td>
-                            <div class="row-actions">
+                            <div class="manage-actions">
                                 ${window.state.isAdmin ? `
                                     <button class="btn btn-sm btn-gold" onclick="addOneHour('${v.id}')">+1시간</button>
                                     ${v.isRunning
                                         ? `<button class="btn btn-sm" onclick="stopViewer('${v.id}')">STOP</button>`
                                         : `<button class="btn btn-sm btn-rose" onclick="startViewer('${v.id}')">▶ START</button>`}
-                                    <button class="btn btn-sm" onclick="openDrawer('${v.id}')" title="남은 시간 전체 편집">⏱ 시간 조절</button>
-                                    <button class="btn btn-delete-x" onclick="openDeleteModal('${v.id}')" title="삭제">✕</button>
+                                    <button class="btn btn-sm" onclick="openDrawer('${v.id}')">⏱ 시간 조절</button>
                                 ` : `
                                     <button class="btn btn-sm" onclick="openDrawer('${v.id}')">기록</button>
                                 `}
                             </div>
+                        </td>
+                        <td style="text-align: right;">
+                            ${window.state.isAdmin ? `
+                                <button class="btn btn-delete-x" onclick="openDeleteModal('${v.id}')" title="삭제">✕</button>
+                            ` : ''}
                         </td>
                     </tr>
                 `;
@@ -1412,7 +1416,7 @@
         function handleAuthClick() {
             if (window.state.isAdmin) {
                 window.state.isAdmin = false;
-                sessionStorage.removeItem('ttorong_admin');
+                localStorage.removeItem(ADMIN_STORAGE_KEY);
                 renderAll();
             } else {
                 document.getElementById('login-modal').classList.add('open');
@@ -1424,7 +1428,7 @@
             const pw = document.getElementById('admin-pw-input').value;
             if (pw === ADMIN_PW) {
                 window.state.isAdmin = true;
-                sessionStorage.setItem('ttorong_admin', '1');
+                localStorage.setItem(ADMIN_STORAGE_KEY, '1');
                 document.getElementById('admin-pw-input').value = '';
                 closeModal('login-modal');
                 renderAll();
