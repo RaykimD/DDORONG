@@ -1,5 +1,6 @@
 const ADMIN_PW = "ddr2026";
 const ADMIN_STORAGE_KEY = "ttorong_admin_persist_v1";
+const ROTATE_THRESHOLD_SEC = 3600; // 1시간(3600초) 경과 시 '로테 가능'
 
 window.state = {
     viewers: [],
@@ -67,6 +68,7 @@ function migrateLegacyTimers(legacyList) {
             remainingSeconds: Math.max(0, baseSec - (t.currentTime || 0)),
             isRunning: false,
             startedAt: null,
+            isFixed4H: false,
             lastUsed: t.lastUsed || Date.now(),
             logs: Array.isArray(t.usageLog) ? t.usageLog : []
         };
@@ -89,6 +91,25 @@ function getLiveRemaining(viewer) {
     return Math.max(0, viewer.remainingSeconds - elapsed);
 }
 
+function getSessionElapsed(viewer) {
+    if (!viewer.isRunning || !viewer.startedAt) return 0;
+    return Math.max(0, Math.floor((Date.now() - viewer.startedAt) / 1000));
+}
+
+function getViewerStatusBadge(viewer) {
+    if (viewer.isFixed4H) {
+        return `<span class="badge-status badge-fixed">고정 4시간</span>`;
+    }
+    if (!viewer.isRunning) {
+        return `<span class="badge-status badge-standby">대기 중</span>`;
+    }
+    const elapsed = getSessionElapsed(viewer);
+    if (elapsed >= ROTATE_THRESHOLD_SEC) {
+        return `<span class="badge-status badge-rotate">로테 가능</span>`;
+    }
+    return `<span class="badge-status badge-playing">진행 중</span>`;
+}
+
 function formatHMS(sec) {
     const s = Math.max(0, Math.floor(sec));
     const h = Math.floor(s / 3600);
@@ -103,6 +124,7 @@ setInterval(() => {
     window.state.viewers.forEach(v => {
         if (v.isRunning) {
             const liveSec = getLiveRemaining(v);
+            const elapsedSec = getSessionElapsed(v);
             const formatted = formatHMS(liveSec);
 
             document.querySelectorAll(`[data-live-timer="${v.id}"]`).forEach(el => {
@@ -110,6 +132,10 @@ setInterval(() => {
                 if (liveSec <= 600) el.classList.add('warning');
                 else el.classList.remove('warning');
             });
+
+            if (!v.isFixed4H && elapsedSec === ROTATE_THRESHOLD_SEC) {
+                needFullRender = true;
+            }
 
             if (liveSec <= 0) {
                 v.isRunning = false;
@@ -137,7 +163,7 @@ function startViewer(id) {
 
     const v = window.state.viewers.find(item => item.id === id);
     if (!v) return;
-    if (v.remainingSeconds <= 0) return alert('보유 시간이 없습니다. 먼저 +1시간을 충전해주세요!');
+    if (v.remainingSeconds <= 0) return alert('보유 시간이 없습니다. 먼저 시간을 충전해주세요!');
 
     v.isRunning = true;
     v.startedAt = Date.now();
@@ -163,21 +189,35 @@ function stopViewer(id) {
 
     const usedMin = Math.max(1, Math.round(usedSec / 60));
     v.logs.unshift(`${nowStr()} | 플레이 종료 (${usedMin}분 차감 → 잔여 ${formatHMS(finalRemaining)})`);
-    if (v.logs.length > 30) v.logs.length = 30;
+    if (v.logs.length > 50) v.logs.length = 50;
 
     saveState();
     renderAll();
 }
 
-function addOneHour(id) {
+function toggleFixed4H(id) {
+    if (!window.state.isAdmin) return;
+    const v = window.state.viewers.find(item => item.id === id);
+    if (!v) return;
+
+    v.isFixed4H = !v.isFixed4H;
+    v.logs.unshift(`${nowStr()} | ${v.isFixed4H ? '고정 4시간 지정' : '고정 4시간 해제'}`);
+    if (v.logs.length > 50) v.logs.length = 50;
+
+    saveState();
+    renderAll();
+}
+
+function addHours(id, hours) {
     if (!window.state.isAdmin) return alert('관리자 로그인 후 충전할 수 있습니다.');
 
     const v = window.state.viewers.find(item => item.id === id);
     if (!v) return;
 
-    v.remainingSeconds += 3600;
+    v.remainingSeconds += hours * 3600;
     v.lastUsed = Date.now();
-    v.logs.unshift(`${nowStr()} | +1시간 충전 완료`);
+    v.logs.unshift(`${nowStr()} | +${hours}시간 충전 완료`);
+    if (v.logs.length > 50) v.logs.length = 50;
 
     saveState();
     renderAll();
@@ -211,6 +251,7 @@ function addNewViewer() {
         remainingSeconds: hours * 3600,
         isRunning: false,
         startedAt: null,
+        isFixed4H: false,
         lastUsed: Date.now(),
         logs: [`${nowStr()} | 신규 등록 (${hours}시간)`]
     });
@@ -319,12 +360,12 @@ function renderRoster() {
 
     tbody.innerHTML = list.map(v => {
         const liveSec = getLiveRemaining(v);
+        const isFixed = Boolean(v.isFixed4H);
+
         return `
             <tr class="roster-row ${v.isRunning ? 'in-squad' : ''}">
                 <td>
-                    ${v.isRunning
-                        ? `<span class="badge-status badge-playing">참여 중</span>`
-                        : `<span class="badge-status badge-standby">대기 중</span>`}
+                    ${getViewerStatusBadge(v)}
                 </td>
                 <td>
                     <span class="viewer-name-cell" onclick="openDrawer('${v.id}')">
@@ -339,11 +380,16 @@ function renderRoster() {
                 <td>
                     <div class="manage-actions">
                         ${window.state.isAdmin ? `
-                            <button class="btn btn-sm btn-gold" onclick="addOneHour('${v.id}')">+1시간</button>
+                            <button class="btn btn-sm btn-gold" onclick="addHours('${v.id}', 1)">+1시간</button>
+                            <button class="btn btn-sm btn-gold" onclick="addHours('${v.id}', 3)">+3시간</button>
                             ${v.isRunning
                                 ? `<button class="btn btn-sm" onclick="stopViewer('${v.id}')">STOP</button>`
                                 : `<button class="btn btn-sm btn-rose" onclick="startViewer('${v.id}')">▶ START</button>`}
                             <button class="btn btn-sm" onclick="openDrawer('${v.id}')">⏱ 시간 조절</button>
+                            <label class="fixed-check-label ${isFixed ? 'checked' : ''}">
+                                <input type="checkbox" ${isFixed ? 'checked' : ''} onchange="toggleFixed4H('${v.id}')">
+                                고정 4시간
+                            </label>
                         ` : `
                             <button class="btn btn-sm" onclick="openDrawer('${v.id}')">기록</button>
                         `}

@@ -981,11 +981,13 @@ table.roster-table {
 }
 
 .log-list {
-    max-height: 240px;
+    flex: 1;
+    min-height: 0;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 6px;
+    padding-right: 4px;
 }
 
 .log-item {
@@ -1055,4 +1057,66 @@ table.roster-table {
 @media (max-width: 960px) {
     .workspace { grid-template-columns: 1fr; }
     .squad-panel { position: static; order: -1; }
+}
+
+/* ================= 시참 상태 배지 4종 & 고정 4시간 체크박스 ================= */
+.badge-rotate {
+    background: var(--pubg-gold-soft);
+    color: var(--pubg-gold);
+    border: 1px solid rgba(217, 119, 6, 0.3);
+}
+
+.badge-rotate::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--pubg-gold);
+}
+
+.badge-fixed {
+    background: var(--pubg-red-soft);
+    color: var(--pubg-red);
+    border: 1px solid rgba(220, 38, 38, 0.3);
+}
+
+.badge-fixed::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--pubg-red);
+}
+
+.fixed-check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-subtle);
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+}
+
+.fixed-check-label:hover {
+    border-color: var(--border-strong);
+}
+
+.fixed-check-label.checked {
+    background: var(--pubg-red-soft);
+    border-color: rgba(220, 38, 38, 0.35);
+    color: var(--pubg-red);
+}
+
+.fixed-check-label input[type="checkbox"] {
+    accent-color: var(--pubg-red);
+    cursor: pointer;
+    margin: 0;
 }
