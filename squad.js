@@ -1,0 +1,516 @@
+const ADMIN_PW = "ddr2026";
+const ADMIN_STORAGE_KEY = "ttorong_admin_persist_v1";
+
+window.state = {
+    viewers: [],
+    isAdmin: localStorage.getItem(ADMIN_STORAGE_KEY) === '1',
+    selectedId: null,
+    pendingDeleteId: null,
+    obsMode: false,
+    activeTab: 'squad'
+};
+
+function switchMainTab(tabName) {
+    window.state.activeTab = tabName;
+    document.getElementById('view-squad').style.display = tabName === 'squad' ? '' : 'none';
+    document.getElementById('view-bingo').style.display = tabName === 'bingo' ? '' : 'none';
+
+    document.getElementById('tab-btn-squad').classList.toggle('active', tabName === 'squad');
+    document.getElementById('tab-btn-bingo').classList.toggle('active', tabName === 'bingo');
+
+    if (tabName === 'bingo' && typeof renderBingo === 'function') {
+        renderBingo();
+    }
+}
+
+function loadInitialData() {
+    const v3Data = localStorage.getItem('ttorong_squad_v3');
+    if (v3Data) {
+        try {
+            window.state.viewers = JSON.parse(v3Data);
+            return;
+        } catch (e) {}
+    }
+
+    const legacyData = localStorage.getItem('timeManagerTimers');
+    if (legacyData) {
+        try {
+            const parsed = JSON.parse(legacyData);
+            window.state.viewers = migrateLegacyTimers(parsed);
+            saveState();
+        } catch (e) {}
+    }
+}
+
+function migrateLegacyTimers(legacyList) {
+    return legacyList.map((t, idx) => {
+        const baseSec = ((t.totalHours || 0) * 3600) + ((t.totalMinutes || 0) * 60) + (t.totalSeconds || 0);
+        return {
+            id: String(t.id ?? Date.now() + idx),
+            name: t.name || '익명 시청자',
+            remainingSeconds: Math.max(0, baseSec - (t.currentTime || 0)),
+            isRunning: false,
+            startedAt: null,
+            lastUsed: t.lastUsed || Date.now(),
+            logs: Array.isArray(t.usageLog) ? t.usageLog : []
+        };
+    });
+}
+
+function saveState() {
+    if (typeof window.pushToCloud === 'function') {
+        window.pushToCloud(window.state.viewers);
+    } else {
+        localStorage.setItem('ttorong_squad_v3', JSON.stringify(window.state.viewers));
+    }
+}
+
+function getLiveRemaining(viewer) {
+    if (!viewer.isRunning || !viewer.startedAt) {
+        return Math.max(0, viewer.remainingSeconds);
+    }
+    const elapsed = Math.floor((Date.now() - viewer.startedAt) / 1000);
+    return Math.max(0, viewer.remainingSeconds - elapsed);
+}
+
+function formatHMS(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const r = s % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+}
+
+setInterval(() => {
+    let needFullRender = false;
+
+    window.state.viewers.forEach(v => {
+        if (v.isRunning) {
+            const liveSec = getLiveRemaining(v);
+            const formatted = formatHMS(liveSec);
+
+            document.querySelectorAll(`[data-live-timer="${v.id}"]`).forEach(el => {
+                el.textContent = formatted;
+                if (liveSec <= 600) el.classList.add('warning');
+                else el.classList.remove('warning');
+            });
+
+            if (liveSec <= 0) {
+                v.isRunning = false;
+                v.startedAt = null;
+                v.remainingSeconds = 0;
+                v.logs.unshift(`${nowStr()} | 시간 모두 소진 (자동 종료)`);
+                needFullRender = true;
+            }
+        }
+    });
+
+    if (needFullRender) {
+        saveState();
+        renderAll();
+    }
+}, 1000);
+
+function startViewer(id) {
+    if (!window.state.isAdmin) return alert('관리자 로그인 후 제어할 수 있습니다.');
+
+    const activeSquad = window.state.viewers.filter(v => v.isRunning);
+    if (activeSquad.length >= 3) {
+        return alert('동시 시참 인원은 최대 3명까지만 가능합니다!\n기존 인원을 먼저 STOP 해주세요.');
+    }
+
+    const v = window.state.viewers.find(item => item.id === id);
+    if (!v) return;
+    if (v.remainingSeconds <= 0) return alert('보유 시간이 없습니다. 먼저 +1시간을 충전해주세요!');
+
+    v.isRunning = true;
+    v.startedAt = Date.now();
+    v.lastUsed = Date.now();
+
+    saveState();
+    renderAll();
+}
+
+function stopViewer(id) {
+    if (!window.state.isAdmin) return alert('관리자 로그인 후 제어할 수 있습니다.');
+
+    const v = window.state.viewers.find(item => item.id === id);
+    if (!v || !v.isRunning) return;
+
+    const usedSec = Math.floor((Date.now() - v.startedAt) / 1000);
+    const finalRemaining = Math.max(0, v.remainingSeconds - usedSec);
+
+    v.remainingSeconds = finalRemaining;
+    v.isRunning = false;
+    v.startedAt = null;
+    v.lastUsed = Date.now();
+
+    const usedMin = Math.max(1, Math.round(usedSec / 60));
+    v.logs.unshift(`${nowStr()} | 플레이 종료 (${usedMin}분 차감 → 잔여 ${formatHMS(finalRemaining)})`);
+    if (v.logs.length > 30) v.logs.length = 30;
+
+    saveState();
+    renderAll();
+}
+
+function addOneHour(id) {
+    if (!window.state.isAdmin) return alert('관리자 로그인 후 충전할 수 있습니다.');
+
+    const v = window.state.viewers.find(item => item.id === id);
+    if (!v) return;
+
+    v.remainingSeconds += 3600;
+    v.lastUsed = Date.now();
+    v.logs.unshift(`${nowStr()} | +1시간 충전 완료`);
+
+    saveState();
+    renderAll();
+}
+
+function addNewViewer() {
+    if (!window.state.isAdmin) return;
+    const nameInput = document.getElementById('new-name');
+    const hoursInput = document.getElementById('new-hours');
+    const name = nameInput.value.trim();
+    const hours = Math.max(0, parseInt(hoursInput.value) || 0);
+
+    if (!name) return alert('시청자 닉네임을 입력해주세요.');
+
+    const existing = window.state.viewers.find(v => v.name.toLowerCase() === name.toLowerCase());
+    if (existing) {
+        if (confirm(`이미 등록된 '${existing.name}'님이 있습니다. ${hours}시간을 추가할까요?`)) {
+            existing.remainingSeconds += hours * 3600;
+            existing.lastUsed = Date.now();
+            existing.logs.unshift(`${nowStr()} | +${hours}시간 추가 충전`);
+            nameInput.value = '';
+            saveState();
+            renderAll();
+        }
+        return;
+    }
+
+    window.state.viewers.unshift({
+        id: String(Date.now()),
+        name,
+        remainingSeconds: hours * 3600,
+        isRunning: false,
+        startedAt: null,
+        lastUsed: Date.now(),
+        logs: [`${nowStr()} | 신규 등록 (${hours}시간)`]
+    });
+
+    nameInput.value = '';
+    saveState();
+    renderAll();
+}
+
+function openDeleteModal(id) {
+    if (!window.state.isAdmin) return alert('관리자 로그인 후 삭제할 수 있습니다.');
+    const v = window.state.viewers.find(item => item.id === id);
+    if (!v) return;
+
+    window.state.pendingDeleteId = id;
+    document.getElementById('delete-modal-message').textContent = `${v.name}님의 데이터를 삭제하시겠습니까?`;
+    document.getElementById('delete-modal').classList.add('open');
+}
+
+function confirmDeleteViewer() {
+    const id = window.state.pendingDeleteId;
+    if (!id || !window.state.isAdmin) return;
+
+    window.state.viewers = window.state.viewers.filter(item => item.id !== id);
+    if (window.state.selectedId === id) closeDrawer();
+
+    window.state.pendingDeleteId = null;
+    closeModal('delete-modal');
+    saveState();
+    renderAll();
+}
+
+window.renderAll = function () {
+    updateAdminUI();
+    renderSquad();
+    renderRoster();
+    if (typeof renderBingo === 'function') renderBingo();
+};
+
+function renderSquad() {
+    const container = document.getElementById('squad-slots-container');
+    const activeList = window.state.viewers
+        .filter(v => v.isRunning)
+        .sort((a, b) => (a.startedAt || 0) - (b.startedAt || 0));
+
+    document.getElementById('squad-count-badge').textContent = `참여 ${activeList.length} / 3`;
+
+    let html = '';
+    for (let i = 0; i < 3; i++) {
+        const slotNumber = i + 1;
+        const viewer = activeList[i];
+
+        if (viewer) {
+            const liveSec = getLiveRemaining(viewer);
+            const isWarn = liveSec <= 600;
+            html += `
+                <div class="squad-card">
+                    <div class="squad-player-info">
+                        <span class="slot-num slot-${slotNumber}">${slotNumber}</span>
+                        <span class="squad-player-name">${escapeHtml(viewer.name)}</span>
+                    </div>
+                    <div class="squad-right">
+                        <span class="squad-timer ${isWarn ? 'warning' : ''}" data-live-timer="${viewer.id}">
+                            ${formatHMS(liveSec)}
+                        </span>
+                        ${window.state.isAdmin ? `
+                            <button class="btn btn-xs btn-rose" onclick="stopViewer('${viewer.id}')">STOP</button>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        } else {
+            html += `
+                <div class="empty-slot">
+                    <span class="slot-num slot-${slotNumber}" style="opacity:0.4;">${slotNumber}</span>
+                    <span>시참 대기 슬롯 (비어 있음)</span>
+                </div>
+            `;
+        }
+    }
+    container.innerHTML = html;
+}
+
+function renderRoster() {
+    const tbody = document.getElementById('roster-tbody');
+    const query = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+    const sortBy = document.getElementById('sort-select')?.value || 'recent';
+
+    let list = window.state.viewers.filter(v => v.name.toLowerCase().includes(query));
+
+    list.sort((a, b) => {
+        if (a.isRunning !== b.isRunning) return a.isRunning ? -1 : 1;
+        if (sortBy === 'time') return getLiveRemaining(b) - getLiveRemaining(a);
+        if (sortBy === 'name') return a.name.localeCompare(b.name, 'ko');
+        return (b.lastUsed || 0) - (a.lastUsed || 0);
+    });
+
+    document.getElementById('roster-count').textContent = `총 ${list.length}명`;
+
+    if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 40px; color: var(--text-muted);">등록된 시청자가 없습니다.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = list.map(v => {
+        const liveSec = getLiveRemaining(v);
+        return `
+            <tr class="roster-row ${v.isRunning ? 'in-squad' : ''}">
+                <td>
+                    ${v.isRunning
+                        ? `<span class="badge-status badge-playing">참여 중</span>`
+                        : `<span class="badge-status badge-standby">대기 중</span>`}
+                </td>
+                <td>
+                    <span class="viewer-name-cell" onclick="openDrawer('${v.id}')">
+                        ${escapeHtml(v.name)}
+                    </span>
+                </td>
+                <td>
+                    <span class="time-mono ${liveSec <= 600 && liveSec > 0 ? 'time-low' : ''}" data-live-timer="${v.id}">
+                        ${formatHMS(liveSec)}
+                    </span>
+                </td>
+                <td>
+                    <div class="manage-actions">
+                        ${window.state.isAdmin ? `
+                            <button class="btn btn-sm btn-gold" onclick="addOneHour('${v.id}')">+1시간</button>
+                            ${v.isRunning
+                                ? `<button class="btn btn-sm" onclick="stopViewer('${v.id}')">STOP</button>`
+                                : `<button class="btn btn-sm btn-rose" onclick="startViewer('${v.id}')">▶ START</button>`}
+                            <button class="btn btn-sm" onclick="openDrawer('${v.id}')">⏱ 시간 조절</button>
+                        ` : `
+                            <button class="btn btn-sm" onclick="openDrawer('${v.id}')">기록</button>
+                        `}
+                    </div>
+                </td>
+                <td style="text-align: right;">
+                    ${window.state.isAdmin ? `
+                        <button class="btn btn-delete-x" onclick="openDeleteModal('${v.id}')" title="삭제">✕</button>
+                    ` : ''}
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function openDrawer(id) {
+    const v = window.state.viewers.find(item => item.id === id);
+    if (!v) return;
+
+    window.state.selectedId = id;
+    const liveSec = getLiveRemaining(v);
+
+    document.getElementById('edit-name').value = v.name;
+    document.getElementById('edit-h').value = Math.floor(liveSec / 3600);
+    document.getElementById('edit-m').value = Math.floor((liveSec % 3600) / 60);
+    document.getElementById('edit-s').value = liveSec % 60;
+
+    const logsEl = document.getElementById('drawer-logs');
+    logsEl.innerHTML = (v.logs && v.logs.length > 0)
+        ? v.logs.map(l => `<div class="log-item">${escapeHtml(l)}</div>`).join('')
+        : `<div class="log-item" style="color:var(--text-muted);">기록이 없습니다.</div>`;
+
+    document.getElementById('drawer-backdrop').style.display = 'block';
+    document.getElementById('detail-drawer').classList.add('open');
+}
+
+function closeDrawer() {
+    document.getElementById('drawer-backdrop').style.display = 'none';
+    document.getElementById('detail-drawer').classList.remove('open');
+    window.state.selectedId = null;
+}
+
+function saveEditedName() {
+    if (!window.state.isAdmin) return;
+    const v = window.state.viewers.find(item => item.id === window.state.selectedId);
+    const newName = document.getElementById('edit-name').value.trim();
+    if (v && newName) {
+        v.name = newName;
+        saveState();
+        renderAll();
+        alert('닉네임이 변경되었습니다.');
+    }
+}
+
+function adjustDrawerMinutes(diffMin) {
+    const h = parseInt(document.getElementById('edit-h').value) || 0;
+    const m = parseInt(document.getElementById('edit-m').value) || 0;
+    const s = parseInt(document.getElementById('edit-s').value) || 0;
+    const nextTotal = Math.max(0, (h * 3600 + m * 60 + s) + (diffMin * 60));
+
+    document.getElementById('edit-h').value = Math.floor(nextTotal / 3600);
+    document.getElementById('edit-m').value = Math.floor((nextTotal % 3600) / 60);
+    document.getElementById('edit-s').value = nextTotal % 60;
+}
+
+function saveEditedTime() {
+    if (!window.state.isAdmin) return;
+    const v = window.state.viewers.find(item => item.id === window.state.selectedId);
+    if (!v) return;
+
+    const h = Math.max(0, parseInt(document.getElementById('edit-h').value) || 0);
+    const m = Math.max(0, parseInt(document.getElementById('edit-m').value) || 0);
+    const s = Math.max(0, parseInt(document.getElementById('edit-s').value) || 0);
+    const newTotal = h * 3600 + m * 60 + s;
+
+    v.remainingSeconds = newTotal;
+    if (v.isRunning) v.startedAt = Date.now();
+    v.logs.unshift(`${nowStr()} | 남은 시간 수동 조정 (${formatHMS(newTotal)})`);
+
+    saveState();
+    renderAll();
+    openDrawer(v.id);
+}
+
+function handleAuthClick() {
+    if (window.state.isAdmin) {
+        window.state.isAdmin = false;
+        localStorage.removeItem(ADMIN_STORAGE_KEY);
+        renderAll();
+    } else {
+        document.getElementById('login-modal').classList.add('open');
+        setTimeout(() => document.getElementById('admin-pw-input').focus(), 50);
+    }
+}
+
+function submitLogin() {
+    const pw = document.getElementById('admin-pw-input').value;
+    if (pw === ADMIN_PW) {
+        window.state.isAdmin = true;
+        localStorage.setItem(ADMIN_STORAGE_KEY, '1');
+        document.getElementById('admin-pw-input').value = '';
+        closeModal('login-modal');
+        renderAll();
+    } else {
+        alert('비밀번호가 일치하지 않습니다.');
+    }
+}
+
+function updateAdminUI() {
+    const authBtn = document.getElementById('auth-btn');
+    const quickBar = document.getElementById('quick-add-bar');
+    const bingoControls = document.getElementById('bingo-admin-controls');
+
+    authBtn.textContent = window.state.isAdmin ? '🔓 로그아웃' : '🔐 관리자 로그인';
+    quickBar.style.display = window.state.isAdmin ? 'flex' : 'none';
+    if (bingoControls) {
+        bingoControls.style.display = window.state.isAdmin ? 'block' : 'none';
+    }
+
+    document.querySelectorAll('.admin-only').forEach(el => {
+        el.style.display = window.state.isAdmin ? '' : 'none';
+    });
+}
+
+function toggleTheme() {
+    const html = document.documentElement;
+    const isDark = html.getAttribute('data-theme') === 'dark';
+    html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    document.getElementById('theme-btn').textContent = isDark ? '🌙 다크' : '☀️ 라이트';
+}
+
+function toggleObsMode() {
+    window.state.obsMode = !window.state.obsMode;
+    document.body.classList.toggle('obs-mode', window.state.obsMode);
+    const btn = document.getElementById('obs-toggle-btn');
+    btn.classList.toggle('active', window.state.obsMode);
+    btn.textContent = window.state.obsMode ? '📋 전체 관리 뷰' : '📺 송출 뷰';
+}
+
+function openBackupModal() { document.getElementById('backup-modal').classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function importJsonFile(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+        try {
+            const data = JSON.parse(ev.target.result);
+            if (Array.isArray(data.timers)) {
+                window.state.viewers = migrateLegacyTimers(data.timers);
+            } else if (Array.isArray(data.viewers)) {
+                window.state.viewers = data.viewers;
+            } else {
+                return alert('올바른 백업 JSON 형식이 아닙니다.');
+            }
+            saveState();
+            renderAll();
+            closeModal('backup-modal');
+            alert(`총 ${window.state.viewers.length}명의 시청자 데이터를 불러왔습니다!`);
+        } catch (err) {
+            alert('파일 읽기 오류: ' + err.message);
+        }
+    };
+    reader.readAsText(file);
+}
+
+function exportJsonFile() {
+    const blob = new Blob([JSON.stringify({ version: '3.0', viewers: window.state.viewers }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `ttorong-squad-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+}
+
+function nowStr() {
+    const d = new Date();
+    return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = String(str ?? '');
+    return div.innerHTML;
+}
+
+loadInitialData();
+renderAll();

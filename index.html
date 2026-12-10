@@ -7,793 +7,43 @@
     <title>또롱쓰 시참 관리 사이트</title>
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
     <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
-    <style>
-        :root {
-            --bg-body: #f3f4f6;
-            --bg-surface: #ffffff;
-            --bg-subtle: #f8f9fa;
-            --bg-hover: #f1f3f5;
-            --border-color: #e5e7eb;
-            --border-strong: #d1d5db;
-            --text-primary: #111827;
-            --text-secondary: #4b5563;
-            --text-muted: #9ca3af;
-
-            --accent-primary: #18181b;
-            --accent-hover: #27272a;
-            --rose-point: #d64566;
-            --rose-hover: #be3655;
-            --rose-soft: rgba(214, 69, 102, 0.08);
-            --rose-border: rgba(214, 69, 102, 0.25);
-
-            --pubg-gold: #d97706;
-            --pubg-gold-soft: rgba(217, 119, 6, 0.1);
-            --pubg-green: #059669;
-            --pubg-green-soft: rgba(5, 150, 105, 0.1);
-            --pubg-red: #dc2626;
-            --pubg-red-soft: rgba(220, 38, 38, 0.08);
-
-            --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
-            --shadow-md: 0 8px 24px -4px rgba(17, 24, 39, 0.06);
-        }
-
-        [data-theme="dark"] {
-            --bg-body: #0b0d10;
-            --bg-surface: #13161b;
-            --bg-subtle: #1a1e25;
-            --bg-hover: #21262f;
-            --border-color: #262b35;
-            --border-strong: #363d4b;
-            --text-primary: #f3f4f6;
-            --text-secondary: #9ca3af;
-            --text-muted: #6b7280;
-
-            --accent-primary: #b84a66;
-            --accent-hover: #9f3c55;
-            --rose-point: #b84a66;
-            --rose-hover: #9f3c55;
-            --rose-soft: rgba(184, 74, 102, 0.14);
-            --rose-border: rgba(184, 74, 102, 0.32);
-
-            --pubg-gold: #d98a1c;
-            --pubg-gold-soft: rgba(217, 138, 28, 0.13);
-            --pubg-green: #10b981;
-            --pubg-green-soft: rgba(16, 185, 129, 0.13);
-            --pubg-red: #e05252;
-            --pubg-red-soft: rgba(224, 82, 82, 0.12);
-
-            --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.3);
-            --shadow-md: 0 12px 32px -4px rgba(0, 0, 0, 0.45);
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
-        }
-
-        body {
-            background-color: var(--bg-body);
-            color: var(--text-primary);
-            min-height: 100vh;
-            transition: background-color 0.2s ease, color 0.2s ease;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        /* 상단 헤더 */
-        .topbar {
-            background: var(--bg-surface);
-            border-bottom: 1px solid var(--border-color);
-            padding: 14px 24px;
-            position: sticky;
-            top: 0;
-            z-index: 50;
-            box-shadow: var(--shadow-xs);
-        }
-
-        .topbar-inner {
-            max-width: 1440px;
-            margin: 0 auto;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .brand-badge {
-            width: 36px;
-            height: 36px;
-            border-radius: 10px;
-            background: linear-gradient(135deg, #e14b70, #e59824);
-            color: #ffffff;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 900;
-            font-size: 14px;
-            letter-spacing: -0.04em;
-            box-shadow: 0 3px 10px rgba(225, 75, 112, 0.22);
-        }
-
-        .brand-title {
-            font-size: 1.15rem;
-            font-weight: 800;
-            letter-spacing: -0.025em;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .tag-pubg {
-            font-size: 0.68rem;
-            font-weight: 800;
-            padding: 2px 7px;
-            border-radius: 4px;
-            background: var(--pubg-gold-soft);
-            color: var(--pubg-gold);
-            border: 1px solid rgba(217, 119, 6, 0.3);
-            letter-spacing: 0.05em;
-        }
-
-        .sync-status {
-            font-size: 0.76rem;
-            color: var(--text-muted);
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            margin-top: 2px;
-        }
-
-        .sync-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: var(--pubg-green);
-        }
-
-        .sync-dot.local {
-            background: var(--pubg-gold);
-        }
-
-        .top-actions {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .btn {
-            padding: 7px 13px;
-            border-radius: 8px;
-            font-size: 0.82rem;
-            font-weight: 600;
-            border: 1px solid var(--border-color);
-            background: var(--bg-surface);
-            color: var(--text-primary);
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 5px;
-            transition: all 0.15s ease;
-            white-space: nowrap;
-        }
-
-        .btn:hover {
-            background: var(--bg-hover);
-            border-color: var(--border-strong);
-        }
-
-        .btn-primary {
-            background: var(--accent-primary);
-            border-color: var(--accent-primary);
-            color: #ffffff;
-        }
-
-        .btn-primary:hover {
-            background: var(--accent-hover);
-            border-color: var(--accent-hover);
-        }
-
-        .btn-rose {
-            background: var(--rose-point);
-            border-color: var(--rose-point);
-            color: #ffffff;
-        }
-
-        .btn-rose:hover {
-            background: var(--rose-hover);
-            border-color: var(--rose-hover);
-        }
-
-        .btn-gold {
-            background: var(--pubg-gold-soft);
-            border-color: rgba(217, 119, 6, 0.35);
-            color: var(--pubg-gold);
-        }
-
-        .btn-gold:hover {
-            background: var(--pubg-gold);
-            color: #ffffff;
-        }
-
-        .btn-danger {
-            background: var(--pubg-red);
-            border-color: var(--pubg-red);
-            color: #ffffff;
-        }
-
-        .btn-danger:hover {
-            filter: brightness(0.92);
-        }
-
-        .btn-delete-x {
-            width: 28px;
-            height: 28px;
-            padding: 0;
-            border-radius: 6px;
-            border: 1px solid rgba(220, 38, 38, 0.25);
-            background: var(--pubg-red-soft);
-            color: var(--pubg-red);
-            font-size: 0.84rem;
-            font-weight: 800;
-            line-height: 1;
-        }
-
-        .btn-delete-x:hover {
-            background: var(--pubg-red);
-            border-color: var(--pubg-red);
-            color: #ffffff;
-        }
-
-        .btn-sm {
-            padding: 5px 10px;
-            font-size: 0.78rem;
-            border-radius: 6px;
-        }
-
-        .btn-xs {
-            padding: 4px 8px;
-            font-size: 0.72rem;
-            border-radius: 5px;
-        }
-
-        .btn-obs.active {
-            background: var(--rose-soft);
-            border-color: var(--rose-border);
-            color: var(--rose-point);
-        }
-
-        /* 메인 2단 레이아웃 */
-        .workspace {
-            max-width: 1440px;
-            margin: 24px auto;
-            padding: 0 24px;
-            display: grid;
-            grid-template-columns: 1fr 370px;
-            gap: 24px;
-            align-items: start;
-        }
-
-        body.obs-mode .topbar-hide-obs,
-        body.obs-mode .roster-column {
-            display: none !important;
-        }
-
-        body.obs-mode .workspace {
-            grid-template-columns: minmax(320px, 400px);
-            justify-content: center;
-        }
-
-        /* 좌측 명단 카드 */
-        .panel {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-color);
-            border-radius: 14px;
-            box-shadow: var(--shadow-md);
-            overflow: hidden;
-        }
-
-        .roster-header {
-            padding: 16px 20px;
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
-        }
-
-        .search-box {
-            position: relative;
-            flex: 1;
-            min-width: 220px;
-        }
-
-        .search-box input {
-            width: 100%;
-            padding: 9px 14px 9px 36px;
-            border-radius: 8px;
-            border: 1px solid var(--border-color);
-            background: var(--bg-subtle);
-            color: var(--text-primary);
-            font-size: 0.88rem;
-            outline: none;
-            transition: border-color 0.15s, background-color 0.15s;
-        }
-
-        .search-box input:focus {
-            background: var(--bg-surface);
-            border-color: var(--text-primary);
-        }
-
-        .search-box span {
-            position: absolute;
-            left: 12px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: var(--text-muted);
-            font-size: 0.88rem;
-        }
-
-        .filter-group {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        select.clean-select {
-            padding: 8px 12px;
-            border-radius: 8px;
-            border: 1px solid var(--border-color);
-            background: var(--bg-subtle);
-            color: var(--text-primary);
-            font-size: 0.83rem;
-            font-weight: 500;
-            outline: none;
-            cursor: pointer;
-        }
-
-        .quick-add-bar {
-            padding: 12px 20px;
-            background: var(--bg-subtle);
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            gap: 8px;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-
-        .quick-add-bar input {
-            padding: 8px 12px;
-            border-radius: 8px;
-            border: 1px solid var(--border-color);
-            background: var(--bg-surface);
-            color: var(--text-primary);
-            font-size: 0.85rem;
-            outline: none;
-        }
-
-        .quick-add-bar input:focus {
-            border-color: var(--rose-point);
-        }
-
-        /* 시청자 테이블 */
-        .roster-table-wrap {
-            overflow-x: auto;
-        }
-
-        table.roster-table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        .roster-table th {
-            text-align: left;
-            padding: 11px 16px;
-            font-size: 0.75rem;
-            font-weight: 700;
-            color: var(--text-muted);
-            letter-spacing: 0.03em;
-            border-bottom: 1px solid var(--border-color);
-            background: var(--bg-subtle);
-            white-space: nowrap;
-        }
-
-        .roster-table td {
-            padding: 11px 16px;
-            border-bottom: 1px solid var(--border-color);
-            font-size: 0.9rem;
-            vertical-align: middle;
-        }
-
-        .roster-row {
-            transition: background-color 0.12s ease;
-        }
-
-        .roster-row:hover {
-            background-color: var(--bg-hover);
-        }
-
-        .roster-row.in-squad {
-            background-color: var(--rose-soft);
-        }
-
-        .viewer-name-cell {
-            font-weight: 700;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            color: var(--text-primary);
-        }
-
-        .viewer-name-cell:hover {
-            color: var(--rose-point);
-        }
-
-        .time-mono {
-            font-variant-numeric: tabular-nums;
-            font-weight: 700;
-            font-size: 0.94rem;
-            letter-spacing: 0.02em;
-            white-space: nowrap;
-        }
-
-        .time-low {
-            color: var(--pubg-gold);
-        }
-
-        .badge-status {
-            font-size: 0.73rem;
-            font-weight: 700;
-            padding: 3px 8px;
-            border-radius: 5px;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            white-space: nowrap;
-        }
-
-        .badge-playing {
-            background: var(--pubg-green-soft);
-            color: var(--pubg-green);
-        }
-
-        .badge-playing::before {
-            content: '';
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: var(--pubg-green);
-        }
-
-        .badge-standby {
-            background: var(--bg-subtle);
-            color: var(--text-muted);
-            border: 1px solid var(--border-color);
-        }
-
-        .manage-actions {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            flex-wrap: nowrap;
-        }
-
-        /* 우측 고정 사이드 패널: 초슬림 1줄 LIVE SQUAD */
-        .squad-panel {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-color);
-            border-radius: 14px;
-            padding: 16px;
-            position: sticky;
-            top: 84px;
-            box-shadow: var(--shadow-md);
-        }
-
-        .squad-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 12px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid var(--border-color);
-        }
-
-        .squad-title {
-            font-size: 0.9rem;
-            font-weight: 800;
-            letter-spacing: -0.01em;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .squad-count {
-            font-size: 0.72rem;
-            font-weight: 800;
-            padding: 2px 8px;
-            border-radius: 5px;
-            background: var(--rose-soft);
-            color: var(--rose-point);
-            border: 1px solid var(--rose-border);
-        }
-
-        .slot-num {
-            width: 21px;
-            height: 21px;
-            border-radius: 5px;
-            font-size: 0.72rem;
-            font-weight: 900;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            color: #fff;
-            flex-shrink: 0;
-        }
-
-        .slot-1 { background: #3b82f6; }
-        .slot-2 { background: #10b981; }
-        .slot-3 { background: #d64566; }
-
-        /* 1줄 초슬림 라이브 카드 */
-        .squad-card {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-strong);
-            border-radius: 10px;
-            padding: 10px 12px;
-            margin-bottom: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            box-shadow: var(--shadow-xs);
-        }
-
-        .squad-card:last-child {
-            margin-bottom: 0;
-        }
-
-        .squad-player-info {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            min-width: 0;
-            flex: 1;
-        }
-
-        .squad-player-name {
-            font-weight: 800;
-            font-size: 0.92rem;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .squad-right {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-shrink: 0;
-        }
-
-        .squad-timer {
-            font-variant-numeric: tabular-nums;
-            font-size: 1.05rem;
-            font-weight: 800;
-            color: var(--text-primary);
-            letter-spacing: 0.02em;
-        }
-
-        .squad-timer.warning {
-            color: var(--pubg-gold);
-            animation: pulse 1.5s infinite;
-        }
-
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
-        }
-
-        .empty-slot {
-            border: 1px dashed var(--border-strong);
-            border-radius: 10px;
-            padding: 10px 12px;
-            margin-bottom: 8px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            color: var(--text-muted);
-            font-size: 0.8rem;
-        }
-
-        .empty-slot:last-child {
-            margin-bottom: 0;
-        }
-
-        /* 우측 상세 시간 편집 드로어 */
-        .drawer-backdrop {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.45);
-            backdrop-filter: blur(2px);
-            z-index: 90;
-        }
-
-        .drawer {
-            position: fixed;
-            top: 0;
-            right: -420px;
-            width: 100%;
-            max-width: 400px;
-            height: 100vh;
-            background: var(--bg-surface);
-            border-left: 1px solid var(--border-color);
-            box-shadow: -10px 0 30px rgba(0, 0, 0, 0.22);
-            z-index: 100;
-            padding: 24px;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-            transition: right 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-            overflow-y: auto;
-        }
-
-        .drawer.open {
-            right: 0;
-        }
-
-        .drawer-section {
-            background: var(--bg-subtle);
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            padding: 14px;
-        }
-
-        .drawer-section label {
-            display: block;
-            font-size: 0.77rem;
-            font-weight: 700;
-            color: var(--text-secondary);
-            margin-bottom: 8px;
-        }
-
-        .time-edit-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 8px;
-        }
-
-        .time-edit-grid input {
-            width: 100%;
-            padding: 9px;
-            text-align: center;
-            border-radius: 7px;
-            border: 1px solid var(--border-color);
-            background: var(--bg-surface);
-            color: var(--text-primary);
-            font-weight: 700;
-            font-size: 0.95rem;
-        }
-
-        .log-list {
-            max-height: 240px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .log-item {
-            font-size: 0.78rem;
-            color: var(--text-secondary);
-            padding: 7px 9px;
-            background: var(--bg-surface);
-            border-radius: 6px;
-            border: 1px solid var(--border-color);
-        }
-
-        /* 모달 */
-        .modal {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.52);
-            backdrop-filter: blur(2px);
-            z-index: 130;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-        }
-
-        .modal.open {
-            display: flex;
-        }
-
-        .modal-box {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-color);
-            border-radius: 14px;
-            padding: 24px;
-            width: 100%;
-            max-width: 390px;
-            box-shadow: var(--shadow-md);
-            animation: modalPop 0.16s ease-out;
-        }
-
-        @keyframes modalPop {
-            from { opacity: 0; transform: scale(0.96); }
-            to { opacity: 1; transform: scale(1); }
-        }
-
-        .modal-box h3 {
-            margin-bottom: 10px;
-            font-size: 1.05rem;
-            font-weight: 800;
-        }
-
-        .modal-box input {
-            width: 100%;
-            padding: 10px 12px;
-            border-radius: 8px;
-            border: 1px solid var(--border-color);
-            background: var(--bg-subtle);
-            color: var(--text-primary);
-            margin-bottom: 14px;
-            outline: none;
-        }
-
-        .modal-box input:focus {
-            border-color: var(--rose-point);
-        }
-
-        @media (max-width: 960px) {
-            .workspace {
-                grid-template-columns: 1fr;
-            }
-            .squad-panel {
-                position: static;
-                order: -1;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
     <header class="topbar">
         <div class="topbar-inner">
-            <div class="brand">
-                <div class="brand-badge">DDR</div>
-                <div>
-                    <div class="brand-title">
-                        또롱쓰 시참 관리 사이트
-                        <span class="tag-pubg">PUBG</span>
-                    </div>
-                    <div class="sync-status" id="sync-status-text">
-                        <span class="sync-dot local" id="sync-dot"></span>
-                        <span id="sync-label">로컬 저장 모드 (클라우드 연결 대기)</span>
+            <div class="brand-group">
+                <div class="brand">
+                    <div class="brand-badge">DDR</div>
+                    <div>
+                        <div class="brand-title">
+                            또롱쓰 시참 관리 사이트
+                            <span class="tag-pubg">PUBG</span>
+                        </div>
+                        <div class="sync-status">
+                            <span class="sync-dot local" id="sync-dot"></span>
+                            <span id="sync-label">로컬 저장 모드 (클라우드 연결 대기)</span>
+                        </div>
                     </div>
                 </div>
+
+                <!-- 메인 탭 전환 -->
+                <nav class="main-tabs topbar-hide-obs">
+                    <button class="tab-btn active" id="tab-btn-squad" onclick="switchMainTab('squad')">⏱ 시참 관리</button>
+                    <button class="tab-btn" id="tab-btn-bingo" onclick="switchMainTab('bingo')">🧩 빙고</button>
+                </nav>
             </div>
 
             <div class="top-actions">
-                <button class="btn btn-obs" id="obs-toggle-btn" onclick="toggleObsMode()" title="우측 스쿼드 송출 창만 남깁니다">
+                <button class="btn btn-obs" id="obs-toggle-btn" onclick="toggleObsMode()" title="방송 송출 영역만 남깁니다">
                     📺 송출 뷰
                 </button>
                 <button class="btn topbar-hide-obs" id="theme-btn" onclick="toggleTheme()">
                     🌙 다크
                 </button>
                 <button class="btn topbar-hide-obs" onclick="openBackupModal()">
-                    📦 데이터 백업/복원
+                    📦 백업/복원
                 </button>
                 <button class="btn btn-primary topbar-hide-obs" id="auth-btn" onclick="handleAuthClick()">
                     🔐 관리자 로그인
@@ -802,8 +52,8 @@
         </div>
     </header>
 
-    <main class="workspace">
-        <!-- 좌측: 시청자 명단 및 제어 -->
+    <!-- [탭 1] 시참 관리 화면 -->
+    <main class="workspace" id="view-squad">
         <section class="panel roster-column">
             <div class="roster-header">
                 <div class="search-box">
@@ -816,11 +66,10 @@
                         <option value="time">남은 시간 많은 순</option>
                         <option value="name">닉네임 가나다 순</option>
                     </select>
-                    <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;" id="roster-count">총 0명</span>
+                    <span class="muted-count" id="roster-count">총 0명</span>
                 </div>
             </div>
 
-            <!-- 관리자 전용: 시청자 추가 영역 -->
             <div class="quick-add-bar" id="quick-add-bar" style="display: none;">
                 <input type="text" id="new-name" placeholder="추가할 시청자 닉네임" style="flex: 1; min-width: 150px;"
                        onkeydown="if(event.key==='Enter') addNewViewer()">
@@ -844,17 +93,75 @@
             </div>
         </section>
 
-        <!-- 우측: 초슬림 LIVE SQUAD (방송 송출용) -->
         <aside class="squad-panel">
             <div class="squad-header">
-                <div class="squad-title">
-                    🎯 LIVE SQUAD
-                </div>
+                <div class="squad-title">🎯 LIVE SQUAD</div>
                 <span class="squad-count" id="squad-count-badge">참여 0 / 3</span>
             </div>
-
             <div id="squad-slots-container"></div>
         </aside>
+    </main>
+
+    <!-- [탭 2] 빙고 화면 -->
+    <main class="bingo-workspace" id="view-bingo" style="display: none;">
+        <!-- 관리자 전용 빙고 설정 컨트롤 바 -->
+        <section class="panel bingo-controls topbar-hide-obs" id="bingo-admin-controls" style="display: none;">
+            <div class="bingo-control-row">
+                <div class="control-unit">
+                    <label>가로(열)</label>
+                    <select class="clean-select" id="bingo-cols" onchange="resizeBingoGrid()"></select>
+                </div>
+                <div class="control-unit">
+                    <label>세로(행)</label>
+                    <select class="clean-select" id="bingo-rows" onchange="resizeBingoGrid()"></select>
+                </div>
+
+                <div class="control-divider"></div>
+
+                <div class="control-unit">
+                    <label>칸 채우기 (기본: 커스텀 직접 입력)</label>
+                    <div class="btn-group">
+                        <button class="btn btn-sm" onclick="fillBingoRandomNumbers()">🔢 숫자 랜덤 (1~100)</button>
+                        <button class="btn btn-sm" onclick="fillBingoRandomLetters()">🔤 알파벳 랜덤 (A~Z)</button>
+                        <button class="btn btn-sm" onclick="clearBingoTexts()">✏️ 커스텀 초기화</button>
+                    </div>
+                </div>
+
+                <div class="control-divider"></div>
+
+                <div class="control-unit">
+                    <label>배경 이미지 업로드 (GIF, JPG, PNG)</label>
+                    <div class="btn-group">
+                        <label class="btn btn-sm btn-gold" style="cursor: pointer;">
+                            🖼️ 이미지 파일 선택
+                            <input type="file" id="bingo-image-input" accept=".gif,.jpg,.jpeg,.png,.webp,image/*" style="display: none;" onchange="handleBingoImageUpload(event)">
+                        </label>
+                        <button class="btn btn-sm" onclick="resetBingoFlips()">🔄 전체 덮기</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 빙고 보드 및 진행률(퍼센테이지 바) -->
+        <section class="panel bingo-stage">
+            <div class="bingo-progress-header">
+                <div class="bingo-progress-info">
+                    <span class="bingo-badge">🧩 IMAGE BINGO</span>
+                    <span class="bingo-counts" id="bingo-count-text">뒤집힌 칸 0 / 16 (남은 칸 16)</span>
+                </div>
+                <span class="bingo-percent" id="bingo-percent-text">0%</span>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill" id="bingo-progress-bar" style="width: 0%;"></div>
+            </div>
+
+            <div class="bingo-board-wrapper">
+                <div class="bingo-board" id="bingo-board">
+                    <img id="bingo-bg-image" class="bingo-bg-image" alt="" style="display: none;">
+                    <div class="bingo-grid" id="bingo-grid"></div>
+                </div>
+            </div>
+        </section>
     </main>
 
     <!-- 우측 상세 시간 편집 드로어 -->
@@ -868,7 +175,7 @@
         <div class="drawer-section">
             <label>닉네임 수정</label>
             <div style="display: flex; gap: 6px;">
-                <input type="text" id="edit-name" style="flex:1; padding: 8px 10px; border-radius: 7px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-primary);">
+                <input type="text" id="edit-name" class="drawer-input">
                 <button class="btn btn-primary btn-sm admin-only" onclick="saveEditedName()">저장</button>
             </div>
         </div>
@@ -877,15 +184,15 @@
             <label>남은 시간 전체 편집 (시 : 분 : 초)</label>
             <div class="time-edit-grid">
                 <div>
-                    <div style="font-size:0.7rem; color:var(--text-muted); text-align:center; margin-bottom:4px;">시간</div>
+                    <div class="mini-label">시간</div>
                     <input type="number" id="edit-h" min="0" max="999">
                 </div>
                 <div>
-                    <div style="font-size:0.7rem; color:var(--text-muted); text-align:center; margin-bottom:4px;">분</div>
+                    <div class="mini-label">분</div>
                     <input type="number" id="edit-m" min="0" max="59">
                 </div>
                 <div>
-                    <div style="font-size:0.7rem; color:var(--text-muted); text-align:center; margin-bottom:4px;">초</div>
+                    <div class="mini-label">초</div>
                     <input type="number" id="edit-s" min="0" max="59">
                 </div>
             </div>
@@ -907,12 +214,10 @@
         </button>
     </div>
 
-    <!-- 화면 정중앙 삭제 확인 모달 -->
+    <!-- 삭제 확인 모달 -->
     <div class="modal" id="delete-modal">
         <div class="modal-box" style="text-align: center;">
-            <div style="width: 42px; height: 42px; border-radius: 50%; background: var(--pubg-red-soft); color: var(--pubg-red); display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: 900; margin-bottom: 12px;">
-                ✕
-            </div>
+            <div class="delete-icon-circle">✕</div>
             <h3 id="delete-modal-message" style="font-size: 1.02rem; line-height: 1.45; margin-bottom: 8px;">
                 시청자의 데이터를 삭제하시겠습니까?
             </h3>
@@ -941,7 +246,7 @@
         </div>
     </div>
 
-    <!-- 데이터 백업/복원 모달 -->
+    <!-- 백업/복원 모달 -->
     <div class="modal" id="backup-modal">
         <div class="modal-box">
             <h3>📦 데이터 백업 / 복원</h3>
@@ -956,6 +261,7 @@
         </div>
     </div>
 
+    <!-- Firebase 동기화 모듈 -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -969,14 +275,13 @@
             appId: ""
         };
 
-        let db = null;
         let docRef = null;
         let isRemoteUpdate = false;
 
         if (firebaseConfig.apiKey && firebaseConfig.projectId) {
             try {
                 const app = initializeApp(firebaseConfig);
-                db = getFirestore(app);
+                const db = getFirestore(app);
                 docRef = doc(db, "ttorong_squad", "live_state_v3");
 
                 document.getElementById('sync-dot').classList.remove('local');
@@ -1002,10 +307,7 @@
             localStorage.setItem('ttorong_squad_v3', JSON.stringify(viewersData));
             if (docRef && !isRemoteUpdate) {
                 try {
-                    await setDoc(docRef, {
-                        viewers: viewersData,
-                        updatedAt: Date.now()
-                    });
+                    await setDoc(docRef, { viewers: viewersData, updatedAt: Date.now() });
                 } catch (err) {
                     console.error("클라우드 저장 실패:", err);
                 }
@@ -1013,506 +315,9 @@
         };
     </script>
 
-    <script>
-        const ADMIN_PW = "ddr2026";
-        const ADMIN_STORAGE_KEY = "ttorong_admin_persist_v1";
-
-        window.state = {
-            viewers: [],
-            isAdmin: localStorage.getItem(ADMIN_STORAGE_KEY) === '1',
-            selectedId: null,
-            pendingDeleteId: null,
-            obsMode: false
-        };
-
-        function loadInitialData() {
-            const v3Data = localStorage.getItem('ttorong_squad_v3');
-            if (v3Data) {
-                try {
-                    window.state.viewers = JSON.parse(v3Data);
-                    return;
-                } catch (e) {}
-            }
-
-            const legacyData = localStorage.getItem('timeManagerTimers');
-            if (legacyData) {
-                try {
-                    const parsed = JSON.parse(legacyData);
-                    window.state.viewers = migrateLegacyTimers(parsed);
-                    saveState();
-                } catch (e) {}
-            }
-        }
-
-        function migrateLegacyTimers(legacyList) {
-            return legacyList.map((t, idx) => {
-                const baseSec = ((t.totalHours || 0) * 3600) + ((t.totalMinutes || 0) * 60) + (t.totalSeconds || 0);
-                return {
-                    id: String(t.id ?? Date.now() + idx),
-                    name: t.name || '익명 시청자',
-                    remainingSeconds: Math.max(0, baseSec - (t.currentTime || 0)),
-                    isRunning: false,
-                    startedAt: null,
-                    lastUsed: t.lastUsed || Date.now(),
-                    logs: Array.isArray(t.usageLog) ? t.usageLog : []
-                };
-            });
-        }
-
-        function saveState() {
-            if (typeof window.pushToCloud === 'function') {
-                window.pushToCloud(window.state.viewers);
-            } else {
-                localStorage.setItem('ttorong_squad_v3', JSON.stringify(window.state.viewers));
-            }
-        }
-
-        function getLiveRemaining(viewer) {
-            if (!viewer.isRunning || !viewer.startedAt) {
-                return Math.max(0, viewer.remainingSeconds);
-            }
-            const elapsed = Math.floor((Date.now() - viewer.startedAt) / 1000);
-            return Math.max(0, viewer.remainingSeconds - elapsed);
-        }
-
-        function formatHMS(sec) {
-            const s = Math.max(0, Math.floor(sec));
-            const h = Math.floor(s / 3600);
-            const m = Math.floor((s % 3600) / 60);
-            const r = s % 60;
-            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
-        }
-
-        setInterval(() => {
-            let needFullRender = false;
-
-            window.state.viewers.forEach(v => {
-                if (v.isRunning) {
-                    const liveSec = getLiveRemaining(v);
-                    const formatted = formatHMS(liveSec);
-
-                    document.querySelectorAll(`[data-live-timer="${v.id}"]`).forEach(el => {
-                        el.textContent = formatted;
-                        if (liveSec <= 600) el.classList.add('warning');
-                        else el.classList.remove('warning');
-                    });
-
-                    if (liveSec <= 0) {
-                        v.isRunning = false;
-                        v.startedAt = null;
-                        v.remainingSeconds = 0;
-                        v.logs.unshift(`${nowStr()} | 시간 모두 소진 (자동 종료)`);
-                        needFullRender = true;
-                    }
-                }
-            });
-
-            if (needFullRender) {
-                saveState();
-                renderAll();
-            }
-        }, 1000);
-
-        function startViewer(id) {
-            if (!window.state.isAdmin) return alert('관리자 로그인 후 제어할 수 있습니다.');
-
-            const activeSquad = window.state.viewers.filter(v => v.isRunning);
-            if (activeSquad.length >= 3) {
-                return alert('동시 시참 인원은 최대 3명까지만 가능합니다!\n기존 인원을 먼저 STOP 해주세요.');
-            }
-
-            const v = window.state.viewers.find(item => item.id === id);
-            if (!v) return;
-            if (v.remainingSeconds <= 0) return alert('보유 시간이 없습니다. 먼저 +1시간을 충전해주세요!');
-
-            v.isRunning = true;
-            v.startedAt = Date.now();
-            v.lastUsed = Date.now();
-
-            saveState();
-            renderAll();
-        }
-
-        function stopViewer(id) {
-            if (!window.state.isAdmin) return alert('관리자 로그인 후 제어할 수 있습니다.');
-
-            const v = window.state.viewers.find(item => item.id === id);
-            if (!v || !v.isRunning) return;
-
-            const usedSec = Math.floor((Date.now() - v.startedAt) / 1000);
-            const finalRemaining = Math.max(0, v.remainingSeconds - usedSec);
-
-            v.remainingSeconds = finalRemaining;
-            v.isRunning = false;
-            v.startedAt = null;
-            v.lastUsed = Date.now();
-
-            const usedMin = Math.max(1, Math.round(usedSec / 60));
-            v.logs.unshift(`${nowStr()} | 플레이 종료 (${usedMin}분 차감 → 잔여 ${formatHMS(finalRemaining)})`);
-            if (v.logs.length > 30) v.logs.length = 30;
-
-            saveState();
-            renderAll();
-        }
-
-        function addOneHour(id) {
-            if (!window.state.isAdmin) return alert('관리자 로그인 후 충전할 수 있습니다.');
-
-            const v = window.state.viewers.find(item => item.id === id);
-            if (!v) return;
-
-            v.remainingSeconds += 3600;
-            v.lastUsed = Date.now();
-            v.logs.unshift(`${nowStr()} | +1시간 충전 완료`);
-
-            saveState();
-            renderAll();
-        }
-
-        function addNewViewer() {
-            if (!window.state.isAdmin) return;
-            const nameInput = document.getElementById('new-name');
-            const hoursInput = document.getElementById('new-hours');
-            const name = nameInput.value.trim();
-            const hours = Math.max(0, parseInt(hoursInput.value) || 0);
-
-            if (!name) return alert('시청자 닉네임을 입력해주세요.');
-
-            const existing = window.state.viewers.find(v => v.name.toLowerCase() === name.toLowerCase());
-            if (existing) {
-                if (confirm(`이미 등록된 '${existing.name}'님이 있습니다. ${hours}시간을 추가할까요?`)) {
-                    existing.remainingSeconds += hours * 3600;
-                    existing.lastUsed = Date.now();
-                    existing.logs.unshift(`${nowStr()} | +${hours}시간 추가 충전`);
-                    nameInput.value = '';
-                    saveState();
-                    renderAll();
-                }
-                return;
-            }
-
-            window.state.viewers.unshift({
-                id: String(Date.now()),
-                name,
-                remainingSeconds: hours * 3600,
-                isRunning: false,
-                startedAt: null,
-                lastUsed: Date.now(),
-                logs: [`${nowStr()} | 신규 등록 (${hours}시간)`]
-            });
-
-            nameInput.value = '';
-            saveState();
-            renderAll();
-        }
-
-        function openDeleteModal(id) {
-            if (!window.state.isAdmin) return alert('관리자 로그인 후 삭제할 수 있습니다.');
-            const v = window.state.viewers.find(item => item.id === id);
-            if (!v) return;
-
-            window.state.pendingDeleteId = id;
-            document.getElementById('delete-modal-message').textContent = `${v.name}님의 데이터를 삭제하시겠습니까?`;
-            document.getElementById('delete-modal').classList.add('open');
-        }
-
-        function confirmDeleteViewer() {
-            const id = window.state.pendingDeleteId;
-            if (!id || !window.state.isAdmin) return;
-
-            window.state.viewers = window.state.viewers.filter(item => item.id !== id);
-            if (window.state.selectedId === id) closeDrawer();
-
-            window.state.pendingDeleteId = null;
-            closeModal('delete-modal');
-            saveState();
-            renderAll();
-        }
-
-        window.renderAll = function () {
-            updateAdminUI();
-            renderSquad();
-            renderRoster();
-        };
-
-        /* 우측 초슬림 1줄 LIVE SQUAD 카드 렌더링 */
-        function renderSquad() {
-            const container = document.getElementById('squad-slots-container');
-            const activeList = window.state.viewers
-                .filter(v => v.isRunning)
-                .sort((a, b) => (a.startedAt || 0) - (b.startedAt || 0));
-
-            document.getElementById('squad-count-badge').textContent = `참여 ${activeList.length} / 3`;
-
-            let html = '';
-            for (let i = 0; i < 3; i++) {
-                const slotNumber = i + 1;
-                const viewer = activeList[i];
-
-                if (viewer) {
-                    const liveSec = getLiveRemaining(viewer);
-                    const isWarn = liveSec <= 600;
-                    html += `
-                        <div class="squad-card">
-                            <div class="squad-player-info">
-                                <span class="slot-num slot-${slotNumber}">${slotNumber}</span>
-                                <span class="squad-player-name">${escapeHtml(viewer.name)}</span>
-                            </div>
-                            <div class="squad-right">
-                                <span class="squad-timer ${isWarn ? 'warning' : ''}" data-live-timer="${viewer.id}">
-                                    ${formatHMS(liveSec)}
-                                </span>
-                                ${window.state.isAdmin ? `
-                                    <button class="btn btn-xs btn-rose" onclick="stopViewer('${viewer.id}')">STOP</button>
-                                ` : ''}
-                            </div>
-                        </div>
-                    `;
-                } else {
-                    html += `
-                        <div class="empty-slot">
-                            <span class="slot-num slot-${slotNumber}" style="opacity:0.4;">${slotNumber}</span>
-                            <span>시참 대기 슬롯 (비어 있음)</span>
-                        </div>
-                    `;
-                }
-            }
-            container.innerHTML = html;
-        }
-
-        /* 좌측 명단 렌더링: 상태(좌측) -> 닉네임 -> 남은 시간 -> 관리 -> 삭제(우측 끝) */
-        function renderRoster() {
-            const tbody = document.getElementById('roster-tbody');
-            const query = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
-            const sortBy = document.getElementById('sort-select')?.value || 'recent';
-
-            let list = window.state.viewers.filter(v => v.name.toLowerCase().includes(query));
-
-            list.sort((a, b) => {
-                if (a.isRunning !== b.isRunning) return a.isRunning ? -1 : 1;
-                if (sortBy === 'time') return getLiveRemaining(b) - getLiveRemaining(a);
-                if (sortBy === 'name') return a.name.localeCompare(b.name, 'ko');
-                return (b.lastUsed || 0) - (a.lastUsed || 0);
-            });
-
-            document.getElementById('roster-count').textContent = `총 ${list.length}명`;
-
-            if (list.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 40px; color: var(--text-muted);">등록된 시청자가 없습니다.</td></tr>`;
-                return;
-            }
-
-            tbody.innerHTML = list.map(v => {
-                const liveSec = getLiveRemaining(v);
-                return `
-                    <tr class="roster-row ${v.isRunning ? 'in-squad' : ''}">
-                        <td>
-                            ${v.isRunning
-                                ? `<span class="badge-status badge-playing">참여 중</span>`
-                                : `<span class="badge-status badge-standby">대기 중</span>`}
-                        </td>
-                        <td>
-                            <span class="viewer-name-cell" onclick="openDrawer('${v.id}')">
-                                ${escapeHtml(v.name)}
-                            </span>
-                        </td>
-                        <td>
-                            <span class="time-mono ${liveSec <= 600 && liveSec > 0 ? 'time-low' : ''}" data-live-timer="${v.id}">
-                                ${formatHMS(liveSec)}
-                            </span>
-                        </td>
-                        <td>
-                            <div class="manage-actions">
-                                ${window.state.isAdmin ? `
-                                    <button class="btn btn-sm btn-gold" onclick="addOneHour('${v.id}')">+1시간</button>
-                                    ${v.isRunning
-                                        ? `<button class="btn btn-sm" onclick="stopViewer('${v.id}')">STOP</button>`
-                                        : `<button class="btn btn-sm btn-rose" onclick="startViewer('${v.id}')">▶ START</button>`}
-                                    <button class="btn btn-sm" onclick="openDrawer('${v.id}')">⏱ 시간 조절</button>
-                                ` : `
-                                    <button class="btn btn-sm" onclick="openDrawer('${v.id}')">기록</button>
-                                `}
-                            </div>
-                        </td>
-                        <td style="text-align: right;">
-                            ${window.state.isAdmin ? `
-                                <button class="btn btn-delete-x" onclick="openDeleteModal('${v.id}')" title="삭제">✕</button>
-                            ` : ''}
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-        }
-
-        function openDrawer(id) {
-            const v = window.state.viewers.find(item => item.id === id);
-            if (!v) return;
-
-            window.state.selectedId = id;
-            const liveSec = getLiveRemaining(v);
-
-            document.getElementById('edit-name').value = v.name;
-            document.getElementById('edit-h').value = Math.floor(liveSec / 3600);
-            document.getElementById('edit-m').value = Math.floor((liveSec % 3600) / 60);
-            document.getElementById('edit-s').value = liveSec % 60;
-
-            const logsEl = document.getElementById('drawer-logs');
-            logsEl.innerHTML = (v.logs && v.logs.length > 0)
-                ? v.logs.map(l => `<div class="log-item">${escapeHtml(l)}</div>`).join('')
-                : `<div class="log-item" style="color:var(--text-muted);">기록이 없습니다.</div>`;
-
-            document.getElementById('drawer-backdrop').style.display = 'block';
-            document.getElementById('detail-drawer').classList.add('open');
-        }
-
-        function closeDrawer() {
-            document.getElementById('drawer-backdrop').style.display = 'none';
-            document.getElementById('detail-drawer').classList.remove('open');
-            window.state.selectedId = null;
-        }
-
-        function saveEditedName() {
-            if (!window.state.isAdmin) return;
-            const v = window.state.viewers.find(item => item.id === window.state.selectedId);
-            const newName = document.getElementById('edit-name').value.trim();
-            if (v && newName) {
-                v.name = newName;
-                saveState();
-                renderAll();
-                alert('닉네임이 변경되었습니다.');
-            }
-        }
-
-        function adjustDrawerMinutes(diffMin) {
-            const h = parseInt(document.getElementById('edit-h').value) || 0;
-            const m = parseInt(document.getElementById('edit-m').value) || 0;
-            const s = parseInt(document.getElementById('edit-s').value) || 0;
-            const nextTotal = Math.max(0, (h * 3600 + m * 60 + s) + (diffMin * 60));
-
-            document.getElementById('edit-h').value = Math.floor(nextTotal / 3600);
-            document.getElementById('edit-m').value = Math.floor((nextTotal % 3600) / 60);
-            document.getElementById('edit-s').value = nextTotal % 60;
-        }
-
-        function saveEditedTime() {
-            if (!window.state.isAdmin) return;
-            const v = window.state.viewers.find(item => item.id === window.state.selectedId);
-            if (!v) return;
-
-            const h = Math.max(0, parseInt(document.getElementById('edit-h').value) || 0);
-            const m = Math.max(0, parseInt(document.getElementById('edit-m').value) || 0);
-            const s = Math.max(0, parseInt(document.getElementById('edit-s').value) || 0);
-            const newTotal = h * 3600 + m * 60 + s;
-
-            v.remainingSeconds = newTotal;
-            if (v.isRunning) v.startedAt = Date.now();
-            v.logs.unshift(`${nowStr()} | 남은 시간 수동 조정 (${formatHMS(newTotal)})`);
-
-            saveState();
-            renderAll();
-            openDrawer(v.id);
-        }
-
-        function handleAuthClick() {
-            if (window.state.isAdmin) {
-                window.state.isAdmin = false;
-                localStorage.removeItem(ADMIN_STORAGE_KEY);
-                renderAll();
-            } else {
-                document.getElementById('login-modal').classList.add('open');
-                setTimeout(() => document.getElementById('admin-pw-input').focus(), 50);
-            }
-        }
-
-        function submitLogin() {
-            const pw = document.getElementById('admin-pw-input').value;
-            if (pw === ADMIN_PW) {
-                window.state.isAdmin = true;
-                localStorage.setItem(ADMIN_STORAGE_KEY, '1');
-                document.getElementById('admin-pw-input').value = '';
-                closeModal('login-modal');
-                renderAll();
-            } else {
-                alert('비밀번호가 일치하지 않습니다.');
-            }
-        }
-
-        function updateAdminUI() {
-            const authBtn = document.getElementById('auth-btn');
-            const quickBar = document.getElementById('quick-add-bar');
-            authBtn.textContent = window.state.isAdmin ? '🔓 로그아웃' : '🔐 관리자 로그인';
-            quickBar.style.display = window.state.isAdmin ? 'flex' : 'none';
-
-            document.querySelectorAll('.admin-only').forEach(el => {
-                el.style.display = window.state.isAdmin ? '' : 'none';
-            });
-        }
-
-        function toggleTheme() {
-            const html = document.documentElement;
-            const isDark = html.getAttribute('data-theme') === 'dark';
-            html.setAttribute('data-theme', isDark ? 'light' : 'dark');
-            document.getElementById('theme-btn').textContent = isDark ? '🌙 다크' : '☀️ 라이트';
-        }
-
-        function toggleObsMode() {
-            window.state.obsMode = !window.state.obsMode;
-            document.body.classList.toggle('obs-mode', window.state.obsMode);
-            const btn = document.getElementById('obs-toggle-btn');
-            btn.classList.toggle('active', window.state.obsMode);
-            btn.textContent = window.state.obsMode ? '📋 전체 관리 뷰' : '📺 송출 뷰';
-        }
-
-        function openBackupModal() { document.getElementById('backup-modal').classList.add('open'); }
-        function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-
-        function importJsonFile(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                try {
-                    const data = JSON.parse(ev.target.result);
-                    if (Array.isArray(data.timers)) {
-                        window.state.viewers = migrateLegacyTimers(data.timers);
-                    } else if (Array.isArray(data.viewers)) {
-                        window.state.viewers = data.viewers;
-                    } else {
-                        return alert('올바른 백업 JSON 형식이 아닙니다.');
-                    }
-                    saveState();
-                    renderAll();
-                    closeModal('backup-modal');
-                    alert(`총 ${window.state.viewers.length}명의 시청자 데이터를 불러왔습니다!`);
-                } catch (err) {
-                    alert('파일 읽기 오류: ' + err.message);
-                }
-            };
-            reader.readAsText(file);
-        }
-
-        function exportJsonFile() {
-            const blob = new Blob([JSON.stringify({ version: '3.0', viewers: window.state.viewers }, null, 2)], { type: 'application/json' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = `ttorong-squad-backup-${new Date().toISOString().slice(0, 10)}.json`;
-            a.click();
-        }
-
-        function nowStr() {
-            const d = new Date();
-            return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-        }
-
-        function escapeHtml(str) {
-            const div = document.createElement('div');
-            div.textContent = String(str ?? '');
-            return div.innerHTML;
-        }
-
-        loadInitialData();
-        renderAll();
-    </script>
+    <!-- 기능별 분리 스크립트 -->
+    <script src="squad.js"></script>
+    <script src="bingo.js"></script>
 </body>
 
 </html>
