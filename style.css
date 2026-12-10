@@ -1120,3 +1120,27 @@ table.roster-table {
     cursor: pointer;
     margin: 0;
 }
+
+.status-orb {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: inline-block;
+    transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.status-orb.orb-playing {
+    background-color: var(--pubg-green);
+    box-shadow: 0 0 7px rgba(16, 185, 129, 0.65);
+}
+
+.status-orb.orb-rotate {
+    background-color: var(--pubg-gold);
+    box-shadow: 0 0 7px rgba(217, 138, 28, 0.7);
+}
+
+.status-orb.orb-fixed {
+    background-color: var(--pubg-red);
+    box-shadow: 0 0 7px rgba(220, 38, 38, 0.65);
+}

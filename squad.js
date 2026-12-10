@@ -110,6 +110,13 @@ function getViewerStatusBadge(viewer) {
     return `<span class="badge-status badge-playing">진행 중</span>`;
 }
 
+/* LIVE SQUAD 구슬 클래스 판별 */
+function getSquadOrbClass(viewer) {
+    if (viewer.isFixed4H) return 'orb-fixed';
+    if (getSessionElapsed(viewer) >= ROTATE_THRESHOLD_SEC) return 'orb-rotate';
+    return 'orb-playing';
+}
+
 function formatHMS(sec) {
     const s = Math.max(0, Math.floor(sec));
     const h = Math.floor(s / 3600);
@@ -132,6 +139,12 @@ setInterval(() => {
                 if (liveSec <= 600) el.classList.add('warning');
                 else el.classList.remove('warning');
             });
+
+            // LIVE SQUAD 구슬 색상 실시간 동기화
+            const orbEl = document.querySelector(`[data-live-orb="${v.id}"]`);
+            if (orbEl) {
+                orbEl.className = `status-orb ${getSquadOrbClass(v)}`;
+            }
 
             if (!v.isFixed4H && elapsedSec === ROTATE_THRESHOLD_SEC) {
                 needFullRender = true;
@@ -309,10 +322,13 @@ function renderSquad() {
         if (viewer) {
             const liveSec = getLiveRemaining(viewer);
             const isWarn = liveSec <= 600;
+            const orbClass = getSquadOrbClass(viewer);
+
             html += `
                 <div class="squad-card">
                     <div class="squad-player-info">
                         <span class="slot-num slot-${slotNumber}">${slotNumber}</span>
+                        <span class="status-orb ${orbClass}" data-live-orb="${viewer.id}"></span>
                         <span class="squad-player-name">${escapeHtml(viewer.name)}</span>
                     </div>
                     <div class="squad-right">
