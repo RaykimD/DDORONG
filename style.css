@@ -1354,3 +1354,77 @@ table.roster-table {
         grid-template-columns: 1fr;
     }
 }
+
+/* ================= 기본 빙고 100% CLEAR 배너 & 폭죽 연출 ================= */
+.bingo-clear-banner {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    background: radial-gradient(circle, rgba(0, 0, 0, 0.35) 0%, transparent 72%);
+    animation: clearBannerFade 3.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.bingo-clear-badge {
+    padding: 14px 32px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #e14b70 0%, #f59e0b 100%);
+    color: #ffffff;
+    font-size: 2.1rem;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    box-shadow: 0 12px 32px rgba(225, 75, 112, 0.55), 0 0 0 4px rgba(255, 255, 255, 0.85);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+    animation: clearPopIn 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+.bingo-clear-sub {
+    margin-top: 10px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: rgba(17, 24, 39, 0.82);
+    color: #ffffff;
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+}
+
+@keyframes clearPopIn {
+    0% { transform: scale(0.4) rotate(-6deg); opacity: 0; }
+    70% { transform: scale(1.08) rotate(2deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+@keyframes clearBannerFade {
+    0%, 75% { opacity: 1; }
+    100% { opacity: 0; visibility: hidden; }
+}
+
+.confetti-piece {
+    position: fixed;
+    top: -12px;
+    width: 10px;
+    height: 16px;
+    border-radius: 2px;
+    z-index: 9999;
+    pointer-events: none;
+    animation: confettiFall linear forwards;
+}
+
+@keyframes confettiFall {
+    0% {
+        transform: translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg);
+        opacity: 1;
+    }
+    85% {
+        opacity: 1;
+    }
+    100% {
+        transform: translate3d(var(--drift, 0px), 105vh, 0) rotateX(720deg) rotateY(360deg);
+        opacity: 0;
+    }
+}

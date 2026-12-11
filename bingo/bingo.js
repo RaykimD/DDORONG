@@ -217,12 +217,60 @@ function updateBingoCellText(idx, value) {
     saveBingoState();
 }
 
+/* 폭죽 컨페티 입자 생성 & CLEAR 배너 연출 */
+function triggerBingoClearCelebration() {
+    const board = document.getElementById('bingo-board');
+    if (board) {
+        const oldBanner = board.querySelector('.bingo-clear-banner');
+        if (oldBanner) oldBanner.remove();
+
+        const banner = document.createElement('div');
+        banner.className = 'bingo-clear-banner';
+        banner.innerHTML = `
+            <div class="bingo-clear-badge">🎉 CLEAR! 🎉</div>
+            <div class="bingo-clear-sub">100% 빙고 완성!</div>
+        `;
+        board.appendChild(banner);
+        setTimeout(() => banner.remove(), 3700);
+    }
+
+    const colors = ['#ff4d79', '#ffbe0b', '#3a86ff', '#06d6a0', '#8338ec', '#fb5607', '#ff85a1'];
+    const count = 95;
+
+    for (let i = 0; i < count; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.width = `${6 + Math.random() * 7}px`;
+        piece.style.height = `${10 + Math.random() * 10}px`;
+        piece.style.setProperty('--drift', `${(Math.random() - 0.5) * 240}px`);
+
+        const duration = 2.0 + Math.random() * 1.6;
+        const delay = Math.random() * 0.45;
+        piece.style.animationDuration = `${duration}s`;
+        piece.style.animationDelay = `${delay}s`;
+
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), (duration + delay) * 1000 + 100);
+    }
+}
+
 /* 칸 클릭 (빙고 시작 상태에서는 시청자·참여자 모두 클릭 가능) */
 function handleBingoCellClick(idx) {
     if (!bingoState.isPlaying) return;
+
+    const wasAllFlipped = bingoState.cells.every(c => c.flipped);
     bingoState.cells[idx].flipped = !bingoState.cells[idx].flipped;
+    const isNowAllFlipped = bingoState.cells.length > 0 && bingoState.cells.every(c => c.flipped);
+
     saveBingoState();
     renderBingo();
+
+    // 방금 마지막 칸을 뒤집어 100%가 된 순간 폭죽 + CLEAR 연출 실행
+    if (!wasAllFlipped && isNowAllFlipped) {
+        triggerBingoClearCelebration();
+    }
 }
 
 function renderBingo() {
