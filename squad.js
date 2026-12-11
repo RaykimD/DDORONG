@@ -1,5 +1,6 @@
 const ADMIN_PW = "ddr2026";
 const ADMIN_STORAGE_KEY = "ttorong_admin_persist_v1";
+const MAX_PARTY_STORAGE_KEY = "ttorong_max_party_v1";
 const ROTATE_THRESHOLD_SEC = 3600; // 1시간(3600초) 경과 시 '로테 가능'
 
 window.state = {
@@ -9,7 +10,8 @@ window.state = {
     pendingDeleteId: null,
     obsMode: false,
     activeTab: 'squad',
-    activeMissionSubTab: 'bingo'
+    activeMissionSubTab: 'bingo',
+    maxPartySize: parseInt(localStorage.getItem(MAX_PARTY_STORAGE_KEY)) || 3
 };
 
 function switchMainTab(tabName) {
@@ -166,12 +168,21 @@ setInterval(() => {
     }
 }, 1000);
 
+function changeMaxPartySize(val) {
+    if (!window.state.isAdmin) return;
+    const nextSize = Math.min(10, Math.max(1, parseInt(val) || 3));
+    window.state.maxPartySize = nextSize;
+    localStorage.setItem(MAX_PARTY_STORAGE_KEY, String(nextSize));
+    renderSquad();
+}
+
 function startViewer(id) {
     if (!window.state.isAdmin) return alert('관리자 로그인 후 제어할 수 있습니다.');
 
+    const maxSize = window.state.maxPartySize;
     const activeSquad = window.state.viewers.filter(v => v.isRunning);
-    if (activeSquad.length >= 3) {
-        return alert('동시 시참 인원은 최대 3명까지만 가능합니다!\n기존 인원을 먼저 STOP 해주세요.');
+    if (activeSquad.length >= maxSize) {
+        return alert(`현재 설정된 동시 시참 인원은 최대 ${maxSize}명입니다!\n인원을 늘리거나 기존 인원을 먼저 STOP 해주세요.`);
     }
 
     const v = window.state.viewers.find(item => item.id === id);
@@ -308,15 +319,35 @@ window.renderAll = function () {
 
 function renderSquad() {
     const container = document.getElementById('squad-slots-container');
+    const badgeEl = document.getElementById('squad-count-badge');
+    const maxSize = window.state.maxPartySize;
+
     const activeList = window.state.viewers
         .filter(v => v.isRunning)
         .sort((a, b) => (a.startedAt || 0) - (b.startedAt || 0));
 
-    document.getElementById('squad-count-badge').textContent = `참여 ${activeList.length} / 3`;
+    // 관리자일 때는 최대 인원을 바꿀 수 있는 드롭다운 표시, 송출 뷰/비로그인 시 깔끔한 텍스트 표시
+    if (window.state.isAdmin && !window.state.obsMode) {
+        const options = Array.from({ length: 10 }, (_, idx) => {
+            const num = idx + 1;
+            return `<option value="${num}" ${num === maxSize ? 'selected' : ''}>${num}</option>`;
+        }).join('');
 
+        badgeEl.innerHTML = `
+            참여 ${activeList.length} / 
+            <select class="squad-max-select" onchange="changeMaxPartySize(this.value)" title="최대 시참 인원 설정">
+                ${options}
+            </select>
+        `;
+    } else {
+        badgeEl.textContent = `참여 ${activeList.length} / ${maxSize}`;
+    }
+
+    // 설정된 최대 인원(maxSize)만큼 슬롯 생성 (참여 중인 인원 + 남는 대기 슬롯)
+    const slotCount = Math.max(maxSize, activeList.length);
     let html = '';
-    for (let i = 0; i < 3; i++) {
-        const slotNumber = i + 1;
+
+    for (let i = 0; i < slotCount; i++) {
         const viewer = activeList[i];
 
         if (viewer) {
@@ -343,12 +374,12 @@ function renderSquad() {
         } else {
             html += `
                 <div class="empty-slot">
-                    <span class="slot-num slot-${slotNumber}" style="opacity:0.4;">${slotNumber}</span>
                     <span>시참 대기 슬롯 (비어 있음)</span>
                 </div>
             `;
         }
     }
+
     container.innerHTML = html;
 }
 

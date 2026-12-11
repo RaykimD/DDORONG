@@ -1140,3 +1140,21 @@ table.roster-table {
     background-color: var(--pubg-red);
     box-shadow: 0 0 7px rgba(220, 38, 38, 0.65);
 }
+
+.squad-max-select {
+    background: transparent;
+    border: none;
+    border-bottom: 1.5px solid var(--rose-point);
+    color: var(--rose-point);
+    font-size: 0.74rem;
+    font-weight: 900;
+    cursor: pointer;
+    outline: none;
+    padding: 0 2px;
+    margin-left: 2px;
+}
+
+.squad-max-select option {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+}
