@@ -135,6 +135,11 @@ function finishIntroNow() {
 
 /* ================= 메인 탭 & 서브 탭 전환 ================= */
 function switchMainTab(tabName) {
+    if (tabName === 'squad' && !window.state.isAdmin) {
+        alert('권한이 없습니다.');
+        return;
+    }
+
     window.state.activeTab = tabName;
 
     ['home', 'squad', 'mission', 'stats'].forEach(key => {
@@ -630,11 +635,23 @@ function openDrawer(id) {
 
     window.state.selectedId = id;
     const liveSec = getLiveRemaining(v);
+    const isAdmin = window.state.isAdmin;
 
-    document.getElementById('edit-name').value = v.name;
-    document.getElementById('edit-h').value = Math.floor(liveSec / 3600);
-    document.getElementById('edit-m').value = Math.floor((liveSec % 3600) / 60);
-    document.getElementById('edit-s').value = liveSec % 60;
+    const nameInput = document.getElementById('edit-name');
+    const hInput = document.getElementById('edit-h');
+    const mInput = document.getElementById('edit-m');
+    const sInput = document.getElementById('edit-s');
+
+    nameInput.value = v.name;
+    hInput.value = Math.floor(liveSec / 3600);
+    mInput.value = Math.floor((liveSec % 3600) / 60);
+    sInput.value = liveSec % 60;
+
+    // 관리자가 아니면 입력칸 커서 진입 및 수정 원천 차단
+    nameInput.disabled = !isAdmin;
+    hInput.disabled = !isAdmin;
+    mInput.disabled = !isAdmin;
+    sInput.disabled = !isAdmin;
 
     const logsEl = document.getElementById('drawer-logs');
     logsEl.innerHTML = (v.logs && v.logs.length > 0)
@@ -697,6 +714,9 @@ function handleAuthClick() {
     if (window.state.isAdmin) {
         window.state.isAdmin = false;
         localStorage.removeItem(ADMIN_STORAGE_KEY);
+        if (window.state.activeTab === 'squad') {
+            switchMainTab('home');
+        }
         renderAll();
     } else {
         document.getElementById('login-modal').classList.add('open');
