@@ -1242,15 +1242,22 @@ table.roster-table {
 }
 
 .reset-log-header {
-    padding: 9px 12px;
+    padding: 10px 12px;
     background: var(--bg-hover);
     border-bottom: 1px solid var(--border-color);
-    font-size: 0.76rem;
+    font-size: 0.78rem;
     font-weight: 800;
     color: var(--text-secondary);
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
     align-items: center;
+    gap: 7px;
+    text-align: center;
+}
+
+.reset-log-header-btn {
+    width: 100%;
+    justify-content: center;
 }
 
 .reset-log-list {
@@ -1416,38 +1423,84 @@ table.roster-table {
 .reset-price-list {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
 }
 
 .reset-menu-card {
-    border-radius: 14px;
-    padding: 15px 16px;
-    color: #ffffff;
-    position: relative;
-    overflow: hidden;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
-    border: 1.5px solid rgba(255, 255, 255, 0.28);
-    transition: transform 0.15s ease;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
-.reset-menu-card:hover {
-    transform: translateY(-2px);
-}
-
-/* 1개 리셋: 선명한 코발트 블루 테마 */
 .reset-menu-card.tier-cell {
-    background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+    border-left-color: #2563eb;
 }
 
-/* 1줄 리셋: 강렬한 바이올렛·인디고 테마 */
 .reset-menu-card.tier-line {
-    background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%);
+    border-left-color: #7c3aed;
 }
 
-/* 전체 리셋: 압도적인 로즈·골드 경고 테마 */
 .reset-menu-card.tier-all {
-    background: linear-gradient(135deg, #e11d48 0%, #d97706 100%);
-    box-shadow: 0 8px 20px rgba(225, 29, 72, 0.28);
+    border-left-color: var(--rose-point);
+    background: var(--rose-soft);
+}
+
+.reset-menu-row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.reset-menu-name {
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.reset-menu-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.reset-menu-price-box {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 6px 10px;
+}
+
+.reset-menu-input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 1.05rem;
+    font-weight: 900;
+    outline: none;
+}
+
+.reset-menu-input:focus {
+    color: var(--rose-point);
+}
+
+.reset-menu-price-text {
+    font-size: 1.1rem;
+    font-weight: 900;
+    color: var(--text-primary);
+}
+
+.reset-menu-card.tier-all .reset-menu-price-text {
+    color: var(--rose-point);
 }
 
 .reset-menu-top {
