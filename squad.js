@@ -19,6 +19,7 @@ window.state = {
 let introTimerInterval = null;
 
 /* 외곽 모서리와 연결된 배경색만 제거(Flood-Fill) + 캐릭터 영역만 타이트하게 크롭 */
+/* 원본 하늘색 단색 배경만 정밀하게 제거(Flood-Fill) + 캐릭터 영역 타이트 크롭 */
 function removeSolidBgAndCrop(imgEl) {
     if (!imgEl) return;
 
@@ -42,9 +43,8 @@ function removeSolidBgAndCrop(imgEl) {
             const imgData = ctx.getImageData(0, 0, cw, ch);
             const data = imgData.data;
 
-            // 좌측 상단(0,0) 픽셀을 기준 배경색으로 추출
             const bgR = data[0], bgG = data[1], bgB = data[2];
-            const tolerance = 35;
+            const tolerance = 12; // 하늘색 단색 배경만 정밀 제거 (의상/버클 손상 방지)
 
             const visited = new Uint8Array(cw * ch);
             const stack = [
@@ -62,7 +62,6 @@ function removeSolidBgAndCrop(imgEl) {
                        Math.abs(data[i4 + 2] - bgB) <= tolerance;
             }
 
-            // 바깥쪽 테두리에서 연결된 배경 픽셀만 투명화 (캐릭터 내부 다리·상의는 보호)
             while (stack.length > 0) {
                 const [x, y] = stack.pop();
                 if (x < 0 || x >= cw || y < 0 || y >= ch) continue;
@@ -80,8 +79,7 @@ function removeSolidBgAndCrop(imgEl) {
             let minX = cw, minY = ch, maxX = 0, maxY = 0;
             for (let y = 0; y < ch; y++) {
                 for (let x = 0; x < cw; x++) {
-                    const a = data[(y * cw + x) * 4 + 3];
-                    if (a > 0) {
+                    if (data[(y * cw + x) * 4 + 3] > 0) {
                         if (x < minX) minX = x;
                         if (x > maxX) maxX = x;
                         if (y < minY) minY = y;
@@ -112,7 +110,6 @@ function removeSolidBgAndCrop(imgEl) {
             imgEl.style.opacity = '1';
         } catch (e) {
             imgEl.style.opacity = '1';
-            console.warn("배경 자동 제거 건너뜀:", e);
         }
     };
 
