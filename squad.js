@@ -1,7 +1,7 @@
 const ADMIN_PW = "ddr2026";
 const ADMIN_STORAGE_KEY = "ttorong_admin_persist_v1";
 const MAX_PARTY_STORAGE_KEY = "ttorong_max_party_v1";
-const ROTATE_THRESHOLD_SEC = 3600; // 1시간(3600초) 경과 시 '로테 가능'
+const ROTATE_THRESHOLD_SEC = 3600;
 
 window.state = {
     viewers: [],
@@ -10,21 +10,64 @@ window.state = {
     pendingDeleteId: null,
     memoTargetId: null,
     obsMode: false,
-    activeTab: 'squad',
+    activeTab: 'home', // 첫 입장 메뉴 로비로 시작
     activeMissionSubTab: 'bingo',
     maxPartySize: parseInt(localStorage.getItem(MAX_PARTY_STORAGE_KEY)) || 3
 };
 
+/* ================= [0] 5초 로딩 인트로 제어 ================= */
+let introTimerInterval = null;
+
+function startIntroSequence() {
+    const overlay = document.getElementById('intro-overlay');
+    const fill = document.getElementById('intro-loader-fill');
+    const text = document.getElementById('intro-loader-text');
+    if (!overlay || !fill || !text) return;
+
+    const durationMs = 5000; // 5초
+    const startTime = Date.now();
+
+    introTimerInterval = setInterval(() => {
+        const elapsed = Date.now() - startTime;
+        const progress = Math.min(100, Math.round((elapsed / durationMs) * 100));
+
+        fill.style.width = `${progress}%`;
+        text.textContent = `시스템 및 데이터 불러오는 중... ${progress}%`;
+
+        if (progress >= 100) {
+            finishIntroNow();
+        }
+    }, 50);
+}
+
+function finishIntroNow() {
+    if (introTimerInterval) {
+        clearInterval(introTimerInterval);
+        introTimerInterval = null;
+    }
+    const overlay = document.getElementById('intro-overlay');
+    if (overlay) {
+        overlay.classList.add('fade-out');
+        setTimeout(() => { overlay.style.display = 'none'; }, 700);
+    }
+}
+
+/* ================= 메인 탭 & 서브 탭 전환 ================= */
 function switchMainTab(tabName) {
     window.state.activeTab = tabName;
-    document.getElementById('view-squad').style.display = tabName === 'squad' ? '' : 'none';
-    document.getElementById('view-mission').style.display = tabName === 'mission' ? '' : 'none';
 
-    document.getElementById('tab-btn-squad').classList.toggle('active', tabName === 'squad');
-    document.getElementById('tab-btn-mission').classList.toggle('active', tabName === 'mission');
+    ['home', 'squad', 'mission', 'stats'].forEach(key => {
+        const view = document.getElementById(`view-${key}`);
+        const btn = document.getElementById(`tab-btn-${key}`);
+        if (view) view.style.display = key === tabName ? '' : 'none';
+        if (btn) btn.classList.toggle('active', key === tabName);
+    });
 
     if (tabName === 'mission') {
         switchMissionSubTab(window.state.activeMissionSubTab);
+    }
+    if (tabName === 'stats') {
+        renderStatsView();
     }
 }
 
@@ -43,6 +86,7 @@ function switchMissionSubTab(subName) {
     if (subName === 'bomb' && typeof renderBombBingo === 'function') renderBombBingo();
 }
 
+/* ================= 데이터 로드 및 마이그레이션 ================= */
 function loadInitialData() {
     const v3Data = localStorage.getItem('ttorong_squad_v3');
     if (v3Data) {
@@ -72,6 +116,7 @@ function migrateLegacyTimers(legacyList) {
             isRunning: false,
             startedAt: null,
             isFixed4H: false,
+            memo: "",
             lastUsed: t.lastUsed || Date.now(),
             logs: Array.isArray(t.usageLog) ? t.usageLog : []
         };
@@ -86,6 +131,7 @@ function saveState() {
     }
 }
 
+/* ================= 타이머 계산 & 상태 판별 ================= */
 function getLiveRemaining(viewer) {
     if (!viewer.isRunning || !viewer.startedAt) {
         return Math.max(0, viewer.remainingSeconds);
@@ -113,7 +159,6 @@ function getViewerStatusBadge(viewer) {
     return `<span class="badge-status badge-playing">진행 중</span>`;
 }
 
-/* LIVE SQUAD 구슬 클래스 판별 */
 function getSquadOrbClass(viewer) {
     if (viewer.isFixed4H) return 'orb-fixed';
     if (getSessionElapsed(viewer) >= ROTATE_THRESHOLD_SEC) return 'orb-rotate';
@@ -143,7 +188,6 @@ setInterval(() => {
                 else el.classList.remove('warning');
             });
 
-            // LIVE SQUAD 구슬 색상 실시간 동기화
             const orbEl = document.querySelector(`[data-live-orb="${v.id}"]`);
             if (orbEl) {
                 orbEl.className = `status-orb ${getSquadOrbClass(v)}`;
@@ -157,6 +201,7 @@ setInterval(() => {
                 v.isRunning = false;
                 v.startedAt = null;
                 v.remainingSeconds = 0;
+                v.lastUsed = Date.now();
                 v.logs.unshift(`${nowStr()} | 시간 모두 소진 (자동 종료)`);
                 needFullRender = true;
             }
@@ -169,6 +214,7 @@ setInterval(() => {
     }
 }, 1000);
 
+/* ================= 시참 제어 액션 ================= */
 function changeMaxPartySize(val) {
     if (!window.state.isAdmin) return;
     const nextSize = Math.min(10, Math.max(1, parseInt(val) || 3));
@@ -266,7 +312,6 @@ function addNewViewer() {
     if (existing) {
         if (confirm(`이미 등록된 '${existing.name}'님이 있습니다. ${hours}시간을 추가할까요?`)) {
             existing.remainingSeconds += hours * 3600;
-            existing.lastUsed = Date.now();
             existing.logs.unshift(`${nowStr()} | +${hours}시간 추가 충전`);
             nameInput.value = '';
             saveState();
@@ -282,6 +327,7 @@ function addNewViewer() {
         isRunning: false,
         startedAt: null,
         isFixed4H: false,
+        memo: "",
         lastUsed: Date.now(),
         logs: [`${nowStr()} | 신규 등록 (${hours}시간)`]
     });
@@ -314,10 +360,12 @@ function confirmDeleteViewer() {
     renderAll();
 }
 
+/* ================= 화면 전체 렌더링 ================= */
 window.renderAll = function () {
     updateAdminUI();
     renderSquad();
     renderRoster();
+    if (window.state.activeTab === 'stats') renderStatsView();
     if (typeof renderBingo === 'function') renderBingo();
     if (typeof renderResetBingo === 'function') renderResetBingo();
     if (typeof renderBombBingo === 'function') renderBombBingo();
@@ -332,7 +380,6 @@ function renderSquad() {
         .filter(v => v.isRunning)
         .sort((a, b) => (a.startedAt || 0) - (b.startedAt || 0));
 
-    // 관리자일 때는 최대 인원을 바꿀 수 있는 드롭다운 표시, 송출 뷰/비로그인 시 깔끔한 텍스트 표시
     if (window.state.isAdmin && !window.state.obsMode) {
         const options = Array.from({ length: 10 }, (_, idx) => {
             const num = idx + 1;
@@ -349,7 +396,6 @@ function renderSquad() {
         badgeEl.textContent = `참여 ${activeList.length} / ${maxSize}`;
     }
 
-    // 설정된 최대 인원(maxSize)만큼 슬롯 생성 (참여 중인 인원 + 남는 대기 슬롯)
     const slotCount = Math.max(maxSize, activeList.length);
     let html = '';
 
@@ -416,9 +462,7 @@ function renderRoster() {
 
         return `
             <tr class="roster-row ${v.isRunning ? 'in-squad' : ''}">
-                <td>
-                    ${getViewerStatusBadge(v)}
-                </td>
+                <td>${getViewerStatusBadge(v)}</td>
                 <td>
                     <span class="viewer-name-cell" onclick="openDrawer('${v.id}')">
                         ${escapeHtml(v.name)}
@@ -462,6 +506,43 @@ function renderRoster() {
     }).join('');
 }
 
+/* [탭 3] 시참 데이터 조회 렌더링 */
+function renderStatsView() {
+    const container = document.getElementById('stats-list-container');
+    if (!container) return;
+
+    const query = (document.getElementById('stats-search-input')?.value || '').trim().toLowerCase();
+    const list = window.state.viewers
+        .filter(v => v.name.toLowerCase().includes(query))
+        .sort((a, b) => getLiveRemaining(b) - getLiveRemaining(a));
+
+    if (list.length === 0) {
+        container.innerHTML = `<div style="color:var(--text-muted); padding:20px;">검색된 시청자 데이터가 없습니다.</div>`;
+        return;
+    }
+
+    container.innerHTML = list.map(v => {
+        const liveSec = getLiveRemaining(v);
+        const recentLog = (v.logs && v.logs.length > 0) ? v.logs[0] : '기록 없음';
+
+        return `
+            <div class="stat-viewer-card" onclick="openDrawer('${v.id}')">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <span style="font-weight:800; font-size:0.95rem;">${escapeHtml(v.name)}</span>
+                    ${getViewerStatusBadge(v)}
+                </div>
+                <div class="time-mono" style="font-size:1.25rem; color:var(--rose-point); margin-bottom:6px;" data-live-timer="${v.id}">
+                    ${formatHMS(liveSec)}
+                </div>
+                <div style="font-size:0.75rem; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    최근: ${escapeHtml(recentLog)}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+/* ================= 드로어 및 모달 제어 ================= */
 function openDrawer(id) {
     const v = window.state.viewers.find(item => item.id === id);
     if (!v) return;
@@ -584,6 +665,7 @@ function toggleObsMode() {
     const btn = document.getElementById('obs-toggle-btn');
     btn.classList.toggle('active', window.state.obsMode);
     btn.textContent = window.state.obsMode ? '📋 전체 관리 뷰' : '📺 송출 뷰';
+    renderSquad();
 }
 
 function openBackupModal() { document.getElementById('backup-modal').classList.add('open'); }
@@ -664,3 +746,4 @@ function escapeHtml(str) {
 
 loadInitialData();
 renderAll();
+startIntroSequence();

@@ -4,22 +4,57 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>또롱쓰 시참 관리 사이트</title>
+    <title>또롱쓰 시참 관리 & 미션 시트지 사이트</title>
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
     <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=7">
 </head>
 
 <body>
+    <!-- ================= [0] 5초 로딩 인트로 화면 ================= -->
+    <div id="intro-overlay" class="intro-overlay">
+        <div class="intro-stage">
+            <!-- 좌측 캐릭터 -->
+            <div class="intro-char-wrap char-left">
+                <img src="assets/char1.png" alt="또롱쓰 캐릭터 1" class="intro-char-img" onerror="this.style.display='none'">
+            </div>
+
+            <!-- 중앙 타이틀 및 5초 로딩 바 -->
+            <div class="intro-center">
+                <div class="intro-badge">DDORONG STREAMING HUB</div>
+                <h1 class="intro-title">
+                    <span>또롱쓰 시참 관리</span>
+                    <span class="intro-amp">&</span>
+                    <span>미션 시트지 사이트</span>
+                </h1>
+
+                <div class="intro-loader-wrap">
+                    <div class="intro-loader-track">
+                        <div class="intro-loader-fill" id="intro-loader-fill"></div>
+                    </div>
+                    <div class="intro-loader-text" id="intro-loader-text">시스템 및 데이터 불러오는 중... 0%</div>
+                </div>
+
+                <button class="btn btn-sm intro-skip-btn" onclick="finishIntroNow()">바로 입장하기 →</button>
+            </div>
+
+            <!-- 우측 캐릭터 -->
+            <div class="intro-char-wrap char-right">
+                <img src="assets/char2.png" alt="또롱쓰 캐릭터 2" class="intro-char-img" onerror="this.style.display='none'">
+            </div>
+        </div>
+
+        <footer class="intro-footer">Made by. 김쨔응</footer>
+    </div>
+
+    <!-- ================= 상단 공통 네비게이션 ================= -->
     <header class="topbar">
         <div class="topbar-inner">
             <div class="brand-group">
-                <div class="brand">
+                <div class="brand" onclick="switchMainTab('home')" style="cursor: pointer;" title="첫 메뉴 화면으로 이동">
                     <div class="brand-badge">DDR</div>
                     <div>
-                        <div class="brand-title">
-                            또롱쓰 시참 관리 사이트
-                        </div>
+                        <div class="brand-title">또롱쓰 시참 & 미션 센터</div>
                         <div class="sync-status">
                             <span class="sync-dot local" id="sync-dot"></span>
                             <span id="sync-label">로컬 저장 모드 (클라우드 연결 대기)</span>
@@ -29,8 +64,10 @@
 
                 <!-- 메인 탭 전환 -->
                 <nav class="main-tabs topbar-hide-obs">
-                    <button class="tab-btn active" id="tab-btn-squad" onclick="switchMainTab('squad')">⏱ 시참 관리</button>
-                    <button class="tab-btn" id="tab-btn-mission" onclick="switchMainTab('mission')">📋 미션 시트</button>
+                    <button class="tab-btn active" id="tab-btn-home" onclick="switchMainTab('home')">🏠 홈 메뉴</button>
+                    <button class="tab-btn" id="tab-btn-squad" onclick="switchMainTab('squad')">⏱ 시참 관리</button>
+                    <button class="tab-btn" id="tab-btn-mission" onclick="switchMainTab('mission')">📋 미션 시트지</button>
+                    <button class="tab-btn" id="tab-btn-stats" onclick="switchMainTab('stats')">📊 시참 데이터</button>
                 </nav>
             </div>
 
@@ -51,8 +88,48 @@
         </div>
     </header>
 
-    <!-- [탭 1] 시참 관리 화면 -->
-    <main class="workspace" id="view-squad">
+    <!-- ================= [홈] 첫 입장 메뉴 선택 로비 ================= -->
+    <main class="lobby-workspace" id="view-home">
+        <div class="lobby-hero panel">
+            <div class="lobby-char-side left">
+                <img src="assets/char1.png" alt="캐릭터 1" class="lobby-char-img" onerror="this.style.display='none'">
+            </div>
+
+            <div class="lobby-center-content">
+                <span class="bingo-badge">WELCOME TO DDORONG HUB</span>
+                <h2 class="lobby-title">또롱쓰 시참 관리 & 미션 시트지 사이트</h2>
+                <p class="lobby-desc">원하시는 메뉴를 선택해 실시간 시참 현황과 방송 미션 시트를 확인하세요.</p>
+
+                <div class="lobby-menu-grid">
+                    <div class="lobby-card" onclick="switchMainTab('squad')">
+                        <div class="lobby-card-icon">⏱</div>
+                        <div class="lobby-card-title">시참 관리</div>
+                        <div class="lobby-card-sub">실시간 LIVE PARTY 대기열, 남은 시간, 로테 및 고정 4시간 현황 확인</div>
+                    </div>
+
+                    <div class="lobby-card" onclick="switchMainTab('mission')">
+                        <div class="lobby-card-icon">📋</div>
+                        <div class="lobby-card-title">미션 시트지</div>
+                        <div class="lobby-card-sub">이미지 빙고 · 5×5 알파벳 리셋빙고 · 10×10 폭탄빙고 및 방송 내기</div>
+                    </div>
+
+                    <div class="lobby-card" onclick="switchMainTab('stats')">
+                        <div class="lobby-card-icon">📊</div>
+                        <div class="lobby-card-title">시참 데이터</div>
+                        <div class="lobby-card-sub">시청자 닉네임 검색으로 본인 보유 시간 및 최근 플레이 로그 조회</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lobby-char-side right">
+                <img src="assets/char2.png" alt="캐릭터 2" class="lobby-char-img" onerror="this.style.display='none'">
+            </div>
+        </div>
+        <div class="lobby-credit">Made by. 김쨔응</div>
+    </main>
+
+    <!-- ================= [탭 1] 시참 관리 화면 ================= -->
+    <main class="workspace" id="view-squad" style="display: none;">
         <section class="panel roster-column">
             <div class="roster-header">
                 <div class="search-box">
@@ -80,7 +157,7 @@
                 <table class="roster-table">
                     <thead>
                         <tr>
-                            <th style="width: 96px;">상태</th>
+                            <th style="width: 105px;">상태</th>
                             <th>시청자 닉네임</th>
                             <th>남은 시간</th>
                             <th>관리</th>
@@ -101,9 +178,8 @@
         </aside>
     </main>
 
-    <!-- [탭 2] 미션 시트 화면 -->
+    <!-- ================= [탭 2] 미션 시트지 화면 ================= -->
     <main class="mission-workspace" id="view-mission" style="display: none;">
-        <!-- 미션 시트 서브 메뉴 선택 바 -->
         <div class="mission-subnav topbar-hide-obs">
             <button class="subtab-btn active" id="subtab-btn-bingo" onclick="switchMissionSubTab('bingo')">
                 🎯 기본 빙고
@@ -180,11 +256,30 @@
             </section>
         </div>
 
-        <!-- [서브 2] 리셋 빙고 컨테이너 (reset-bingo.js에서 렌더링) -->
+        <!-- [서브 2] 리셋 빙고 컨테이너 -->
         <div id="mission-panel-reset" class="mission-subpanel" style="display: none;"></div>
 
-        <!-- [서브 3] 폭탄 빙고 컨테이너 (bomb-bingo.js에서 렌더링) -->
+        <!-- [서브 3] 폭탄 빙고 컨테이너 -->
         <div id="mission-panel-bomb" class="mission-subpanel" style="display: none;"></div>
+    </main>
+
+    <!-- ================= [탭 3] 시참 데이터 조회 화면 ================= -->
+    <main class="mission-workspace" id="view-stats" style="display: none;">
+        <section class="panel" style="padding: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+                <div>
+                    <h3 style="font-size: 1.05rem; font-weight: 800;">📊 시청자 시참 보유 시간 및 이력 조회</h3>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">
+                        본인 닉네임을 검색하면 남은 시간과 충전·플레이 기록을 확인할 수 있습니다.
+                    </p>
+                </div>
+                <div class="search-box" style="max-width: 280px;">
+                    <span>🔍</span>
+                    <input type="text" id="stats-search-input" placeholder="내 닉네임 검색..." oninput="renderStatsView()">
+                </div>
+            </div>
+            <div id="stats-list-container" class="stats-grid"></div>
+        </section>
     </main>
 
     <!-- 우측 상세 시간 편집 드로어 -->
@@ -284,6 +379,7 @@
         </div>
     </div>
 
+    <!-- 시청자 메모 모달 -->
     <div class="modal" id="memo-modal">
         <div class="modal-box">
             <h3 id="memo-modal-title">📝 시청자 메모</h3>
@@ -301,6 +397,7 @@
         </div>
     </div>
 
+    <!-- Firebase 동기화 모듈 -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -355,10 +452,10 @@
     </script>
 
     <!-- 기능별 분리 스크립트 -->
-    <script src="squad.js?v=6"></script>
-    <script src="bingo/bingo.js?v=6"></script>
-    <script src="bingo/reset-bingo.js?v=6"></script>
-    <script src="bingo/bomb-bingo.js?v=6"></script>
+    <script src="squad.js?v=7"></script>
+    <script src="bingo/bingo.js?v=7"></script>
+    <script src="bingo/reset-bingo.js?v=7"></script>
+    <script src="bingo/bomb-bingo.js?v=7"></script>
 </body>
 
 </html>
