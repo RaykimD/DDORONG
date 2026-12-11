@@ -1942,3 +1942,202 @@ table.roster-table {
         opacity: 0;
     }
 }
+
+/* ================= 벽킬딜 미션 시트지 ================= */
+.mission-workspace:has(#mission-panel-wallkill[style*="display: flex"]) {
+    max-width: 1440px;
+}
+
+.wk-layout {
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+}
+
+.wk-sidebar {
+    position: sticky;
+    top: 76px;
+    width: 300px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.wk-main-score {
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--rose-point);
+    letter-spacing: -0.03em;
+    margin: 4px 0 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.wk-bar-bg {
+    height: 26px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+    position: relative;
+    margin-bottom: 14px;
+}
+
+.wk-bar-seg {
+    height: 100%;
+    transition: width 0.45s ease;
+}
+
+.wk-bar-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.84rem;
+    font-weight: 900;
+    color: #111827;
+    text-shadow: 0 0 4px rgba(255, 255, 255, 0.9);
+    pointer-events: none;
+}
+
+.wk-player-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 13px;
+    border-radius: 10px;
+    margin-bottom: 7px;
+    font-weight: 900;
+    color: #111827;
+    border: 1px solid rgba(0, 0, 0, 0.14);
+}
+
+.wk-player-name {
+    font-size: 0.98rem;
+    font-weight: 900;
+}
+
+.wk-player-detail {
+    font-size: 0.84rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.wk-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.wk-table-wrap {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+}
+
+.wk-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    min-width: 960px;
+}
+
+.wk-table th,
+.wk-table td {
+    border: 1px solid var(--border-color);
+    padding: 7px 4px;
+    text-align: center;
+    font-size: 0.84rem;
+}
+
+.wk-table th {
+    background: var(--bg-subtle);
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.wk-input {
+    width: 90%;
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    padding: 4px 2px;
+    text-align: center;
+    background: rgba(255, 255, 255, 0.55);
+    color: inherit;
+    font-weight: 800;
+    font-size: 0.84rem;
+    outline: none;
+}
+
+[data-theme="dark"] .wk-input {
+    background: rgba(0, 0, 0, 0.25);
+}
+
+.wk-cell-input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    text-align: center;
+    color: var(--text-primary);
+    font-weight: 800;
+    font-size: 0.86rem;
+    outline: none;
+    padding: 2px 0;
+}
+
+.wk-cell-input:focus {
+    background: var(--bg-hover);
+    border-radius: 4px;
+}
+
+.wk-cell-input::-webkit-outer-spin-button,
+.wk-cell-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.wk-map-select {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-weight: 900;
+    font-size: 0.83rem;
+    text-align: center;
+    cursor: pointer;
+    outline: none;
+}
+
+.wk-map-select option {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+}
+
+/* 맵별 배경 색상 (라이트 / 다크 모드 대응) */
+.wk-map-erangel { background-color: #e8f5e9 !important; color: #2e7d32 !important; }
+.wk-map-miramar { background-color: #fff3e0 !important; color: #d84315 !important; }
+.wk-map-sanhok  { background-color: #e0f2f1 !important; color: #00695c !important; }
+.wk-map-taego   { background-color: #e3f2fd !important; color: #1565c0 !important; }
+.wk-map-vikendi { background-color: #eceff1 !important; color: #455a64 !important; }
+.wk-map-rondo   { background-color: #f3e5f5 !important; color: #6a1b9a !important; }
+
+[data-theme="dark"] .wk-map-erangel { background-color: #1b2d20 !important; color: #81c784 !important; }
+[data-theme="dark"] .wk-map-miramar { background-color: #332211 !important; color: #ffb74d !important; }
+[data-theme="dark"] .wk-map-sanhok  { background-color: #142e2b !important; color: #4db6ac !important; }
+[data-theme="dark"] .wk-map-taego   { background-color: #142840 !important; color: #64b5f6 !important; }
+[data-theme="dark"] .wk-map-vikendi { background-color: #262c30 !important; color: #90a4ae !important; }
+[data-theme="dark"] .wk-map-rondo   { background-color: #2b1836 !important; color: #ba68c8 !important; }
+
+@media (max-width: 1120px) {
+    .wk-layout {
+        flex-direction: column;
+    }
+    .wk-sidebar {
+        position: static;
+        width: 100%;
+    }
+}
