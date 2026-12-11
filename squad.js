@@ -8,6 +8,7 @@ window.state = {
     isAdmin: localStorage.getItem(ADMIN_STORAGE_KEY) === '1',
     selectedId: null,
     pendingDeleteId: null,
+    memoTargetId: null,
     obsMode: false,
     activeTab: 'squad',
     activeMissionSubTab: 'bingo',
@@ -436,11 +437,16 @@ function renderRoster() {
                             ${v.isRunning
                                 ? `<button class="btn btn-sm" onclick="stopViewer('${v.id}')">STOP</button>`
                                 : `<button class="btn btn-sm btn-rose" onclick="startViewer('${v.id}')">▶ START</button>`}
-                            <button class="btn btn-sm" onclick="openDrawer('${v.id}')">⏱ 시간 조절</button>
                             <label class="fixed-check-label ${isFixed ? 'checked' : ''}">
                                 <input type="checkbox" ${isFixed ? 'checked' : ''} onchange="toggleFixed4H('${v.id}')">
                                 고정 4시간
                             </label>
+                            <button class="btn btn-sm" onclick="openDrawer('${v.id}')">⏱ 시간 조절</button>
+                            <button class="btn btn-sm ${v.memo && v.memo.trim() ? 'btn-memo-has' : ''}" 
+                                    onclick="openMemoModal('${v.id}')" 
+                                    title="${v.memo ? escapeHtml(v.memo) : '메모 작성'}">
+                                📝 메모${v.memo && v.memo.trim() ? ' ●' : ''}
+                            </button>
                         ` : `
                             <button class="btn btn-sm" onclick="openDrawer('${v.id}')">기록</button>
                         `}
@@ -582,6 +588,35 @@ function toggleObsMode() {
 
 function openBackupModal() { document.getElementById('backup-modal').classList.add('open'); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function openMemoModal(id) {
+    if (!window.state.isAdmin) return alert('관리자 로그인 후 메모를 관리할 수 있습니다.');
+    const v = window.state.viewers.find(item => item.id === id);
+    if (!v) return;
+
+    window.state.memoTargetId = id;
+    document.getElementById('memo-modal-title').textContent = `📝 ${v.name}님 메모`;
+    document.getElementById('viewer-memo-input').value = v.memo || '';
+    document.getElementById('memo-modal').classList.add('open');
+    setTimeout(() => document.getElementById('viewer-memo-input').focus(), 50);
+}
+
+function saveViewerMemo() {
+    if (!window.state.isAdmin) return;
+    const v = window.state.viewers.find(item => item.id === window.state.memoTargetId);
+    if (!v) return;
+
+    v.memo = document.getElementById('viewer-memo-input').value.trim();
+    window.state.memoTargetId = null;
+    closeModal('memo-modal');
+    saveState();
+    renderRoster();
+}
+
+function clearViewerMemo() {
+    document.getElementById('viewer-memo-input').value = '';
+    document.getElementById('viewer-memo-input').focus();
+}
 
 function importJsonFile(e) {
     const file = e.target.files[0];

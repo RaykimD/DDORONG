@@ -1158,3 +1158,28 @@ table.roster-table {
     background: var(--bg-surface);
     color: var(--text-primary);
 }
+
+.memo-textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+    font-size: 0.88rem;
+    line-height: 1.45;
+    resize: vertical;
+    outline: none;
+}
+
+.memo-textarea:focus {
+    background: var(--bg-surface);
+    border-color: var(--rose-point);
+}
+
+.btn-memo-has {
+    background: var(--rose-soft);
+    border-color: var(--rose-border);
+    color: var(--rose-point);
+    font-weight: 700;
+}
