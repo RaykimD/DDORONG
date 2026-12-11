@@ -1535,33 +1535,42 @@ table.roster-table {
 .reset-menu-price-box {
     display: flex;
     align-items: center;
-    gap: 7px;
+    justify-content: center;
+    gap: 5px;
     background: rgba(17, 24, 39, 0.06);
     border: 1px solid rgba(17, 24, 39, 0.12);
     border-radius: 8px;
-    padding: 7px 10px;
+    padding: 6px 10px;
 }
 
 [data-theme="dark"] .reset-menu-price-box {
-    background: rgba(0, 0, 0, 0.25);
-    border-color: rgba(255, 255, 255, 0.14);
+    background: rgba(0, 0, 0, 0.32);
+    border-color: rgba(255, 255, 255, 0.12);
 }
 
 .reset-menu-input {
-    width: 100%;
-    border: none;
+    width: 96px;
+    border: none !important;
+    border-bottom: none !important;
     background: transparent;
+    text-align: center;
     color: #111827 !important;
     -webkit-text-fill-color: #111827 !important;
     opacity: 1 !important;
     font-size: 1.12rem;
     font-weight: 900;
     outline: none;
+    padding: 0;
 }
 
 [data-theme="dark"] .reset-menu-input {
     color: #ffffff !important;
     -webkit-text-fill-color: #ffffff !important;
+}
+
+.reset-menu-input:focus {
+    color: var(--rose-point) !important;
+    -webkit-text-fill-color: var(--rose-point) !important;
 }
 
 .reset-menu-price-text {
