@@ -12,10 +12,11 @@ const RESET_ALPHABETS = [
 let resetBingoState = {
     letters: [...RESET_ALPHABETS],
     checked: Array(25).fill(false),
-    accentColor: '#d64566', // 기본 강조 색상 (로즈 핑크)
+    accentColor: '#d64566',
     cellResetCount: 0,
     lineResetCount: 0,
     allResetCount: 0,
+    clearAt: null, // 100% 클리어 후 자동 초기화 예정 시각 (timestamp)
     prices: {
         cell: '100개',
         line: '500개',
@@ -23,6 +24,8 @@ let resetBingoState = {
     },
     logs: []
 };
+
+let resetBingoTimer = null;
 
 function initResetBingo() {
     const saved = localStorage.getItem(RESET_BINGO_STORAGE_KEY);
@@ -46,11 +49,45 @@ function initResetBingo() {
         resetBingoState.logs = [];
     }
 
+    checkResetBingoAutoSchedule();
     renderResetBingo();
 }
 
 function saveResetBingo() {
     localStorage.setItem(RESET_BINGO_STORAGE_KEY, JSON.stringify(resetBingoState));
+}
+
+/* 1분 경과 시 25칸 빙고판 자동 초기화 스케줄 체크 */
+function checkResetBingoAutoSchedule() {
+    if (resetBingoTimer) {
+        clearInterval(resetBingoTimer);
+        resetBingoTimer = null;
+    }
+    if (!resetBingoState.clearAt) return;
+
+    if (Date.now() >= resetBingoState.clearAt) {
+        resetBingoState.checked = Array(25).fill(false);
+        resetBingoState.clearAt = null;
+        saveResetBingo();
+        renderResetBingo();
+        return;
+    }
+
+    resetBingoTimer = setInterval(() => {
+        const remainSec = Math.ceil((resetBingoState.clearAt - Date.now()) / 1000);
+        const cdEl = document.getElementById('reset-clear-countdown');
+        if (cdEl) cdEl.textContent = `${Math.max(0, remainSec)}초 후 빙고판이 자동 초기화됩니다...`;
+
+        if (remainSec <= 0) {
+            clearInterval(resetBingoTimer);
+            resetBingoTimer = null;
+            resetBingoState.checked = Array(25).fill(false);
+            resetBingoState.clearAt = null;
+            addResetBingoLog('reset', '1분 경과 자동 판 초기화 완료');
+            saveResetBingo();
+            renderResetBingo();
+        }
+    }, 500);
 }
 
 function addResetBingoLog(type, message) {
@@ -84,10 +121,9 @@ function triggerResetBingoClearCelebration() {
         banner.className = 'bingo-clear-banner';
         banner.innerHTML = `
             <div class="bingo-clear-badge">🎉 CLEAR! 🎉</div>
-            <div class="bingo-clear-sub">25칸 전체 완성!</div>
+            <div class="bingo-clear-sub" id="reset-clear-countdown">60초 후 빙고판이 자동 초기화됩니다...</div>
         `;
         boardWrap.appendChild(banner);
-        setTimeout(() => banner.remove(), 3700);
     }
 
     const colors = ['#ff4d79', '#ffbe0b', '#3a86ff', '#06d6a0', '#8338ec', '#fb5607', '#ff85a1'];
@@ -126,13 +162,20 @@ function toggleResetBingoCell(idx) {
         addResetBingoLog('reset', `[${letter}] 1개 리셋 적용`);
     }
 
+    if (!wasAllChecked && isNowAllChecked) {
+        resetBingoState.clearAt = Date.now() + 60000;
+        saveResetBingo();
+        renderResetBingo();
+        triggerResetBingoClearCelebration();
+        checkResetBingoAutoSchedule();
+        return;
+    } else if (!isNowAllChecked && resetBingoState.clearAt) {
+        resetBingoState.clearAt = null;
+        checkResetBingoAutoSchedule();
+    }
+
     saveResetBingo();
     renderResetBingo();
-
-    // 방금 25번째 칸을 뒤집어 100%가 된 순간 폭죽 + CLEAR 연출 실행
-    if (!wasAllChecked && isNowAllChecked) {
-        triggerResetBingoClearCelebration();
-    }
 }
 
 /* 가로 1줄 리셋 (관리자 전용) */
@@ -149,6 +192,8 @@ function resetBingoRow(rowIdx) {
     if (!clearedAny) return;
 
     resetBingoState.lineResetCount += 1;
+    resetBingoState.clearAt = null;
+    checkResetBingoAutoSchedule();
     addResetBingoLog('reset', `가로 ${rowIdx + 1}줄 리셋 실행`);
     saveResetBingo();
     renderResetBingo();
@@ -168,6 +213,8 @@ function resetBingoCol(colIdx) {
     if (!clearedAny) return;
 
     resetBingoState.lineResetCount += 1;
+    resetBingoState.clearAt = null;
+    checkResetBingoAutoSchedule();
     addResetBingoLog('reset', `세로 ${colIdx + 1}줄 리셋 실행`);
     saveResetBingo();
     renderResetBingo();
@@ -180,12 +227,14 @@ function resetAllBingoBoard() {
 
     resetBingoState.checked = Array(25).fill(false);
     resetBingoState.allResetCount += 1;
+    resetBingoState.clearAt = null;
+    checkResetBingoAutoSchedule();
     addResetBingoLog('reset', '전체 리셋 후원 발동!');
     saveResetBingo();
     renderResetBingo();
 }
 
-/* 기록 초기화 및 재시작 (컨텐츠를 처음부터 새로 시작할 때 판·카운트·로그 전부 리셋) */
+/* 기록 초기화 및 재시작 */
 function restartResetBingoFresh() {
     if (!window.state.isAdmin) return;
     if (!confirm('누적 리셋 횟수, 로그, 빙고판을 모두 초기화하고 새로 시작하시겠습니까?')) return;
@@ -194,7 +243,9 @@ function restartResetBingoFresh() {
     resetBingoState.cellResetCount = 0;
     resetBingoState.lineResetCount = 0;
     resetBingoState.allResetCount = 0;
+    resetBingoState.clearAt = null;
     resetBingoState.logs = [];
+    checkResetBingoAutoSchedule();
     saveResetBingo();
     renderResetBingo();
 }
@@ -216,7 +267,6 @@ function renderResetBingo() {
     const totalResets = (resetBingoState.cellResetCount || 0) + (resetBingoState.lineResetCount || 0) + (resetBingoState.allResetCount || 0);
     const accent = resetBingoState.accentColor || '#d64566';
 
-    // 6x6 그리드 생성
     let gridHtml = `<div class="reset-corner-badge">줄 리셋</div>`;
     for (let c = 0; c < 5; c++) {
         gridHtml += `

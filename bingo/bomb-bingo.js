@@ -1,113 +1,238 @@
-const BOMB_BINGO_KEY = "ttorong_bomb_bingo_v1";
+const BOMB_BINGO_STORAGE_KEY = 'ttorong_bomb_bingo_v2';
 
-let bombBingoState = {
-    bombHistory: {}, // { [centerIndex]: [affectedIndices...] }
-    logs: [],        // ["[14:20:05] 45번 설치", ...]
-    themeColor: "#d64566"
+let bombState = {
+    bombs: [],       // 설치된 폭탄 중심 번호 배열 (1~100)
+    logs: [],        // 설치/해제 로그
+    color: '#d64566',
+    clearAt: null    // 100% 클리어 후 자동 초기화 예정 시각 (timestamp)
 };
 
-function loadBombBingo() {
-    try {
-        const saved = JSON.parse(localStorage.getItem(BOMB_BINGO_KEY));
-        if (saved && typeof saved.bombHistory === 'object') {
-            bombBingoState = {
-                bombHistory: saved.bombHistory || {},
-                logs: Array.isArray(saved.logs) ? saved.logs : [],
-                themeColor: saved.themeColor || "#d64566"
-            };
-        }
-    } catch (e) {}
+let bombAutoResetTimer = null;
+
+function initBombBingo() {
+    const saved = localStorage.getItem(BOMB_BINGO_STORAGE_KEY);
+    if (saved) {
+        try {
+            bombState = { ...bombState, ...JSON.parse(saved) };
+        } catch (e) {}
+    }
+    if (!Array.isArray(bombState.bombs)) bombState.bombs = [];
+    if (!Array.isArray(bombState.logs)) bombState.logs = [];
+
+    checkBombAutoResetSchedule();
+    renderBombBingo();
 }
 
 function saveBombBingo() {
-    localStorage.setItem(BOMB_BINGO_KEY, JSON.stringify(bombBingoState));
+    localStorage.setItem(BOMB_BINGO_STORAGE_KEY, JSON.stringify(bombState));
 }
 
-function getBombActiveSet() {
-    const activeSet = new Set();
-    Object.values(bombBingoState.bombHistory).forEach(targets => {
-        if (Array.isArray(targets)) {
-            targets.forEach(idx => activeSet.add(idx));
+/* 1분 경과 시 자동 전체 초기화 체크 */
+function checkBombAutoResetSchedule() {
+    if (bombAutoResetTimer) {
+        clearInterval(bombAutoResetTimer);
+        bombAutoResetTimer = null;
+    }
+    if (!bombState.clearAt) return;
+
+    if (Date.now() >= bombState.clearAt) {
+        executeBombSilentReset();
+        return;
+    }
+
+    bombAutoResetTimer = setInterval(() => {
+        const remainSec = Math.ceil((bombState.clearAt - Date.now()) / 1000);
+        const cdEl = document.getElementById('bomb-clear-countdown');
+        if (cdEl) cdEl.textContent = `${Math.max(0, remainSec)}초 후 자동 초기화됩니다...`;
+
+        if (remainSec <= 0) {
+            clearInterval(bombAutoResetTimer);
+            bombAutoResetTimer = null;
+            executeBombSilentReset();
         }
+    }, 500);
+}
+
+function executeBombSilentReset() {
+    bombState.bombs = [];
+    bombState.logs = [];
+    bombState.clearAt = null;
+    saveBombBingo();
+    renderBombBingo();
+}
+
+/* 십자(+) 폭발 범위 계산 */
+function getBombAffectedSet(bombList) {
+    const affected = new Set();
+    bombList.forEach(num => {
+        const idx = num - 1;
+        const r = Math.floor(idx / 10);
+        const c = idx % 10;
+        const coords = [
+            [r, c],
+            [r - 1, c],
+            [r + 1, c],
+            [r, c - 1],
+            [r, c + 1]
+        ];
+        coords.forEach(([nr, nc]) => {
+            if (nr >= 0 && nr < 10 && nc >= 0 && nc < 10) {
+                affected.add(nr * 10 + nc + 1);
+            }
+        });
     });
-    return activeSet;
+    return affected;
+}
+
+/* 100% 클리어 폭죽 + CLEAR 배너 연출 */
+function triggerBombClearCelebration() {
+    const boardPanel = document.getElementById('bomb-board-panel');
+    if (boardPanel) {
+        const oldBanner = boardPanel.querySelector('.bingo-clear-banner');
+        if (oldBanner) oldBanner.remove();
+
+        const banner = document.createElement('div');
+        banner.className = 'bingo-clear-banner';
+        banner.innerHTML = `
+            <div class="bingo-clear-badge">🎉 CLEAR! 🎉</div>
+            <div class="bingo-clear-sub" id="bomb-clear-countdown">60초 후 자동 초기화됩니다...</div>
+        `;
+        boardPanel.appendChild(banner);
+    }
+
+    const colors = ['#ff4d79', '#ffbe0b', '#3a86ff', '#06d6a0', '#8338ec', '#fb5607', '#ff85a1'];
+    for (let i = 0; i < 95; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.width = `${6 + Math.random() * 7}px`;
+        piece.style.height = `${10 + Math.random() * 10}px`;
+        piece.style.setProperty('--drift', `${(Math.random() - 0.5) * 240}px`);
+
+        const duration = 2.0 + Math.random() * 1.6;
+        const delay = Math.random() * 0.45;
+        piece.style.animationDuration = `${duration}s`;
+        piece.style.animationDelay = `${delay}s`;
+
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), (duration + delay) * 1000 + 100);
+    }
+}
+
+function handleBombCellClick(index) {
+    const cellNum = index + 1;
+    const prevAffected = getBombAffectedSet(bombState.bombs);
+    const wasCleared = prevAffected.size === 100;
+
+    const existingIdx = bombState.bombs.indexOf(cellNum);
+    const d = new Date();
+    const timeStr = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+
+    if (existingIdx !== -1) {
+        bombState.bombs.splice(existingIdx, 1);
+        bombState.logs.unshift({ type: 'remove', text: `[${timeStr}] ${cellNum}번 폭탄 해제` });
+    } else {
+        bombState.bombs.push(cellNum);
+        bombState.logs.unshift({ type: 'install', text: `[${timeStr}] ${cellNum}번 폭탄 설치` });
+    }
+
+    if (bombState.logs.length > 80) bombState.logs.length = 80;
+
+    const nextAffected = getBombAffectedSet(bombState.bombs);
+    const isNowCleared = nextAffected.size === 100;
+
+    if (!wasCleared && isNowCleared) {
+        bombState.clearAt = Date.now() + 60000;
+        saveBombBingo();
+        renderBombBingo();
+        triggerBombClearCelebration();
+        checkBombAutoResetSchedule();
+        return;
+    } else if (!isNowCleared && bombState.clearAt) {
+        bombState.clearAt = null;
+        checkBombAutoResetSchedule();
+    }
+
+    saveBombBingo();
+    renderBombBingo();
+}
+
+function setBombColor(color) {
+    if (!window.state.isAdmin) return;
+    bombState.color = color;
+    saveBombBingo();
+    renderBombBingo();
+}
+
+function resetBombBingoAll() {
+    if (!window.state.isAdmin) return;
+    if (!confirm('폭탄 빙고판을 모두 초기화하시겠습니까?')) return;
+    executeBombSilentReset();
+    checkBombAutoResetSchedule();
 }
 
 function renderBombBingo() {
     const container = document.getElementById('mission-panel-bomb');
     if (!container) return;
 
-    const activeSet = getBombActiveSet();
-    const filledCount = activeSet.size;
-    const remainCount = 100 - filledCount;
-    const percent = filledCount; // 100칸 기준이므로 채운 칸 수 = 퍼센트
     const isAdmin = window.state.isAdmin;
+    const affected = getBombAffectedSet(bombState.bombs);
+    const remaining = 100 - affected.size;
+    const percent = affected.size;
+    const color = bombState.color || '#d64566';
 
-    let cellsHtml = '';
-    for (let i = 0; i < 100; i++) {
-        const isActive = activeSet.has(i);
-        const isOrigin = Boolean(bombBingoState.bombHistory[i]);
-        const activeStyle = isActive ? `style="background: ${bombBingoState.themeColor}; border-color: ${bombBingoState.themeColor}; color: #fff;"` : '';
+    const cellsHtml = Array.from({ length: 100 }, (_, i) => {
+        const num = i + 1;
+        const isOrigin = bombState.bombs.includes(num);
+        const isHit = affected.has(num);
+        const style = isHit ? `background-color: ${color}; border-color: ${color}; color: #ffffff;` : '';
 
-        cellsHtml += `
-            <div class="bomb-cell ${isActive ? 'active' : ''}" ${activeStyle} onclick="handleBombCellClick(${i})">
+        return `
+            <div class="bomb-cell" style="${style}" onclick="handleBombCellClick(${i})">
                 ${isOrigin ? `<span class="bomb-origin-icon">💣</span>` : ''}
-                <span>${i + 1}</span>
+                <span>${num}</span>
             </div>
         `;
-    }
+    }).join('');
 
-    const logsHtml = bombBingoState.logs.length > 0
-        ? bombBingoState.logs.slice().reverse().slice(0, 60).map(log => {
-            const isInstall = log.includes('설치');
-            return `<div class="bomb-log-item ${isInstall ? 'install' : 'remove'}">${escapeHtml(log)}</div>`;
-        }).join('')
-        : `<div class="bomb-log-empty">아직 폭탄 설치/해제 기록이 없습니다.</div>`;
+    const logsHtml = bombState.logs.length > 0
+        ? bombState.logs.map(l => `<div class="bomb-log-item ${l.type}">${escapeHtml(l.text)}</div>`).join('')
+        : `<div class="bomb-log-empty">설치/해제 내역이 여기에 기록됩니다.</div>`;
 
     container.innerHTML = `
         <div class="bomb-layout">
-            <!-- 좌측 대시보드 & 실시간 폭탄 로그 -->
             <aside class="panel bomb-sidebar">
                 <div class="bomb-score-box">
-                    <div class="bomb-score-label">MISSION PROGRESS</div>
-                    <div class="bomb-score-num" style="color: ${bombBingoState.themeColor};">
-                        ${filledCount} <span style="font-size:1.1rem; color:var(--text-muted);">/ ${remainCount}</span>
-                    </div>
-                    <div class="bomb-score-sub">채운 칸 / 남은 칸 (${percent}%)</div>
+                    <div class="bomb-score-label">REMAINING (남은 칸)</div>
+                    <div class="bomb-score-num" style="color: ${color};">${remaining}</div>
+                    <div class="bomb-score-sub">제거 완료 ${affected.size} / 100칸</div>
                 </div>
 
                 <div class="bomb-log-box">
-                    <div class="bomb-log-header">BOMB LOGS (Recent)</div>
+                    <div class="bomb-log-header">📜 폭탄 설치 / 해제 로그</div>
                     <div class="bomb-log-list">${logsHtml}</div>
                 </div>
-
-                ${isAdmin ? `
-                    <button class="btn btn-danger" style="width:100%;" onclick="resetBombBingoAll()">
-                        🧹 폭탄 빙고 초기화
-                    </button>
-                ` : ''}
             </aside>
 
-            <!-- 우측 10x10 폭탄 빙고판 -->
-            <section class="panel bomb-board-panel">
+            <section class="panel bomb-board-panel" id="bomb-board-panel" style="position: relative;">
                 <div class="bomb-topbar">
                     <div style="display:flex; align-items:center; gap:8px;">
-                        <span class="bingo-badge">💣 10×10 폭탄빙고</span>
+                        <span class="bingo-counts">진행률 ${percent}% (설치된 폭탄 ${bombState.bombs.length}개)</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px;">
                         ${isAdmin ? `
-                            <label style="font-size:0.8rem; font-weight:700; color:var(--text-secondary); display:flex; align-items:center; gap:5px; cursor:pointer;">
+                            <label class="topbar-hide-obs" style="display:inline-flex; align-items:center; gap:5px; font-size:0.78rem; font-weight:700; color:var(--text-secondary); cursor:pointer;">
                                 🎨 색상:
-                                <input type="color" value="${bombBingoState.themeColor}" onchange="changeBombThemeColor(this.value)"
-                                       style="width:24px; height:24px; border:none; background:none; cursor:pointer;">
+                                <input type="color" value="${color}" onchange="setBombColor(this.value)" style="width:28px; height:22px; border:1px solid var(--border-strong); border-radius:4px; padding:0; background:transparent; cursor:pointer;">
                             </label>
+                            <button class="btn btn-sm btn-rose topbar-hide-obs" onclick="resetBombBingoAll()">🔄 초기화</button>
                         ` : ''}
                     </div>
-                    <span style="font-size:0.78rem; font-weight:700; color:var(--rose-point);">
-                        💣 표시 칸 클릭 시 해당 십자(+) 폭발이 해제됩니다
-                    </span>
                 </div>
 
-                <div class="progress-track" style="margin-bottom: 14px;">
-                    <div class="progress-fill" style="width: ${percent}%; background: ${bombBingoState.themeColor};"></div>
+                <div class="progress-track">
+                    <div class="progress-fill" style="width: ${percent}%; background: ${color};"></div>
                 </div>
 
                 <div class="bomb-grid-10x10">
@@ -118,57 +243,4 @@ function renderBombBingo() {
     `;
 }
 
-function handleBombCellClick(index) {
-
-    const cellNum = index + 1;
-    const timeStr = new Date().toLocaleTimeString('ko-KR', {
-        hour12: false,
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit'
-    });
-
-    if (bombBingoState.bombHistory[index]) {
-        // 이미 폭탄이 설치된 중심 칸을 누르면 해제
-        delete bombBingoState.bombHistory[index];
-        bombBingoState.logs.push(`[${timeStr}] ${cellNum}번 해제`);
-    } else {
-        // 신규 폭탄 설치: 본인 + 상하좌우 십자(+) 범위 계산
-        const row = Math.floor(index / 10);
-        const col = index % 10;
-        const targets = [index];
-
-        if (row > 0) targets.push(index - 10);
-        if (row < 9) targets.push(index + 10);
-        if (col > 0) targets.push(index - 1);
-        if (col < 9) targets.push(index + 1);
-
-        bombBingoState.bombHistory[index] = targets;
-        bombBingoState.logs.push(`[${timeStr}] ${cellNum}번 설치`);
-    }
-
-    if (bombBingoState.logs.length > 100) {
-        bombBingoState.logs = bombBingoState.logs.slice(-100);
-    }
-
-    saveBombBingo();
-    renderBombBingo();
-}
-
-function changeBombThemeColor(color) {
-    if (!window.state.isAdmin) return;
-    bombBingoState.themeColor = color;
-    saveBombBingo();
-    renderBombBingo();
-}
-
-function resetBombBingoAll() {
-    if (!window.state.isAdmin) return;
-    if (!confirm("폭탄 빙고 데이터를 모두 초기화할까요?")) return;
-    bombBingoState.bombHistory = {};
-    bombBingoState.logs = [];
-    saveBombBingo();
-    renderBombBingo();
-}
-
-loadBombBingo();
+initBombBingo();
