@@ -1,13 +1,13 @@
-const RESET_BINGO_STORAGE_KEY = 'ttorong_reset_bingo_v2';
+const RESET_BINGO_STORAGE_KEY = 'ttorong_reset_bingo_v3';
 
-// A~Z + U, V 총 25칸 알파벳 세트
+// 알파벳 26자를 25칸에 모두 담기 위해 U/V를 한 칸으로 통합 + Z 포함
 const RESET_ALPHABETS = [
     'A', 'B', 'C', 'D', 'E',
     'F', 'G', 'H', 'I', 'J',
     'K', 'L', 'M', 'N', 'O',
     'P', 'Q', 'R', 'S', 'T',
-    'U', 'V', 'W', 'X', 'Y', 'Z'
-].slice(0, 25);
+    'U/V', 'W', 'X', 'Y', 'Z'
+];
 
 let resetBingoState = {
     letters: [...RESET_ALPHABETS],
@@ -16,9 +16,9 @@ let resetBingoState = {
     lineResetCount: 0,
     allResetCount: 0,
     prices: {
-        cell: '1,000원',
-        line: '5,000원',
-        all: '10,000원'
+        cell: '100개',
+        line: '500개',
+        all: '1,000개'
     },
     logs: []
 };
@@ -36,9 +36,9 @@ function initResetBingo() {
         } catch (e) {}
     }
 
-    if (!Array.isArray(resetBingoState.letters) || resetBingoState.letters.length !== 25) {
-        resetBingoState.letters = [...RESET_ALPHABETS];
-    }
+    // 항상 26자(U/V 통합, Z 포함) 고정 순서 유지
+    resetBingoState.letters = [...RESET_ALPHABETS];
+
     if (!Array.isArray(resetBingoState.checked) || resetBingoState.checked.length !== 25) {
         resetBingoState.checked = Array(25).fill(false);
     }
@@ -65,22 +65,7 @@ function addResetBingoLog(type, message) {
     }
 }
 
-/* 알파벳 위치 랜덤 섞기 (관리자 전용) */
-function shuffleResetBingoLetters() {
-    if (!window.state.isAdmin) return alert('관리자 로그인 후 알파벳을 섞을 수 있습니다.');
-    const arr = [...RESET_ALPHABETS];
-    for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    resetBingoState.letters = arr;
-    resetBingoState.checked = Array(25).fill(false);
-    addResetBingoLog('reset', '알파벳 위치 랜덤 재배치');
-    saveResetBingo();
-    renderResetBingo();
-}
-
-/* 칸 뒤집기 (시청자도 함께 클릭 가능 / 이미 열린 칸을 다시 닫으면 1칸 리셋으로 집계) */
+/* 칸 뒤집기 (시청자도 함께 클릭 가능 / 이미 열린 칸을 다시 닫으면 1개 리셋으로 집계) */
 function toggleResetBingoCell(idx) {
     const letter = resetBingoState.letters[idx];
     const wasChecked = resetBingoState.checked[idx];
@@ -91,7 +76,7 @@ function toggleResetBingoCell(idx) {
         addResetBingoLog('open', `[${letter}] 칸 뒤집기 (오픈)`);
     } else {
         resetBingoState.cellResetCount += 1;
-        addResetBingoLog('reset', `[${letter}] 1칸 리셋 적용`);
+        addResetBingoLog('reset', `[${letter}] 1개 리셋 적용`);
     }
 
     saveResetBingo();
@@ -136,23 +121,24 @@ function resetBingoCol(colIdx) {
     renderResetBingo();
 }
 
-/* 전체 리셋 (관리자 전용) */
+/* 전체 리셋 (진행 중 후원 미션으로 전체 빙고판을 덮을 때 - 누적 횟수 증가) */
 function resetAllBingoBoard() {
     if (!window.state.isAdmin) return alert('관리자 로그인 후 전체 리셋을 실행할 수 있습니다.');
-    if (!confirm('5×5 리셋 빙고판을 전체 리셋하시겠습니까?')) return;
+    if (!confirm('전체 리셋 후원을 적용해 빙고판을 모두 덮으시겠습니까?')) return;
 
     resetBingoState.checked = Array(25).fill(false);
     resetBingoState.allResetCount += 1;
-    addResetBingoLog('reset', '전체 빙고판 리셋 실행');
+    addResetBingoLog('reset', '💥 전체 리셋 후원 발동!');
     saveResetBingo();
     renderResetBingo();
 }
 
-/* 리셋 카운트 & 로그 초기화 (새 컨텐츠 시작용) */
-function clearResetBingoStatsAndLogs() {
+/* 기록 초기화 및 재시작 (컨텐츠를 처음부터 새로 시작할 때 판·카운트·로그 전부 리셋) */
+function restartResetBingoFresh() {
     if (!window.state.isAdmin) return;
-    if (!confirm('누적 리셋 횟수와 로그 기록을 초기화하시겠습니까?')) return;
+    if (!confirm('누적 리셋 횟수, 로그, 빙고판을 모두 초기화하고 새로 시작하시겠습니까?')) return;
 
+    resetBingoState.checked = Array(25).fill(false);
     resetBingoState.cellResetCount = 0;
     resetBingoState.lineResetCount = 0;
     resetBingoState.allResetCount = 0;
@@ -197,13 +183,14 @@ function renderResetBingo() {
             const idx = r * 5 + c;
             const letter = resetBingoState.letters[idx];
             const isFlipped = resetBingoState.checked[idx];
+            const fontSizeStyle = letter.length >= 3 ? 'font-size: 1.08rem;' : '';
 
             gridHtml += `
                 <div class="reset-card ${isFlipped ? 'flipped' : ''}" onclick="toggleResetBingoCell(${idx})">
                     <div class="reset-card-inner">
-                        <div class="reset-card-front">${escapeHtml(letter)}</div>
+                        <div class="reset-card-front" style="${fontSizeStyle}">${escapeHtml(letter)}</div>
                         <div class="reset-card-back">
-                            <span class="back-letter">${escapeHtml(letter)}</span>
+                            <span class="back-letter" style="${letter.length >= 3 ? 'font-size: 1rem;' : ''}">${escapeHtml(letter)}</span>
                             <span class="back-check">✔ 완료</span>
                         </div>
                     </div>
@@ -230,7 +217,7 @@ function renderResetBingo() {
 
                     <div class="reset-stat-breakdown">
                         <div class="reset-sub-stat">
-                            <div class="reset-sub-label">1칸 리셋</div>
+                            <div class="reset-sub-label">1개 리셋</div>
                             <div class="reset-sub-val">${resetBingoState.cellResetCount || 0}회</div>
                         </div>
                         <div class="reset-sub-stat">
@@ -247,7 +234,7 @@ function renderResetBingo() {
                 <div class="reset-log-box">
                     <div class="reset-log-header">
                         <span>📜 진행 및 리셋 로그</span>
-                        ${isAdmin ? `<button class="btn btn-xs" onclick="clearResetBingoStatsAndLogs()" title="횟수 및 로그 초기화">기록 초기화</button>` : ''}
+                        ${isAdmin ? `<button class="btn btn-xs" onclick="restartResetBingoFresh()" title="횟수·로그·빙고판 전체 초기화">🔄 기록 초기화 및 재시작</button>` : ''}
                     </div>
                     <div class="reset-log-list">
                         ${logsHtml}
@@ -264,8 +251,7 @@ function renderResetBingo() {
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <span class="bingo-percent">${percent}%</span>
                         ${isAdmin ? `
-                            <button class="btn btn-sm topbar-hide-obs" onclick="shuffleResetBingoLetters()">🔀 알파벳 섞기</button>
-                            <button class="btn btn-sm btn-rose topbar-hide-obs" onclick="resetAllBingoBoard()">🔄 전체 리셋</button>
+                            <button class="btn btn-sm btn-rose topbar-hide-obs" onclick="resetAllBingoBoard()">💥 전체 리셋</button>
                         ` : ''}
                     </div>
                 </div>
@@ -281,42 +267,71 @@ function renderResetBingo() {
                 </div>
             </section>
 
-            <!-- [우측] 리셋 단가 안내판 -->
+            <!-- [우측] 방송용 리셋 단가 메뉴판 -->
             <aside class="panel reset-side-panel">
                 <div class="reset-price-header">
-                    <span style="font-size: 0.92rem; font-weight: 900;">💸 리셋 단가</span>
-                    <span style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted);">후원 안내</span>
+                    <span style="font-size: 0.95rem; font-weight: 900;">🎈 리셋 후원 메뉴판</span>
+                    <span style="font-size: 0.72rem; font-weight: 800; color: var(--rose-point);">LIVE 단가</span>
                 </div>
 
                 <div class="reset-price-list">
-                    <div class="reset-price-card">
-                        <div class="reset-price-label">1칸 리셋</div>
-                        ${isAdmin
-                            ? `<input type="text" class="reset-price-input" value="${escapeHtml(resetBingoState.prices.cell)}" oninput="updateResetPrice('cell', this.value)" placeholder="예: 1,000원">`
-                            : `<div class="reset-price-display">${escapeHtml(resetBingoState.prices.cell)}</div>`
-                        }
+                    <!-- 1개 리셋 -->
+                    <div class="reset-menu-card tier-cell">
+                        <div class="reset-menu-top">
+                            <div class="reset-menu-icon">🎯</div>
+                            <div class="reset-menu-title-wrap">
+                                <div class="reset-menu-tier-tag">SINGLE RESET</div>
+                                <div class="reset-menu-name">1개 리셋</div>
+                            </div>
+                        </div>
+                        <div class="reset-menu-price-row">
+                            <span class="reset-menu-balloon">🎈</span>
+                            ${isAdmin
+                                ? `<input type="text" class="reset-menu-input" value="${escapeHtml(resetBingoState.prices.cell)}" oninput="updateResetPrice('cell', this.value)" placeholder="100개">`
+                                : `<span class="reset-menu-price-text">${escapeHtml(resetBingoState.prices.cell)}</span>`
+                            }
+                        </div>
+                        <div class="reset-menu-desc">└ 원하는 알파벳 1칸 즉시 다시 덮기!</div>
                     </div>
 
-                    <div class="reset-price-card">
-                        <div class="reset-price-label">1줄 리셋</div>
-                        ${isAdmin
-                            ? `<input type="text" class="reset-price-input" value="${escapeHtml(resetBingoState.prices.line)}" oninput="updateResetPrice('line', this.value)" placeholder="예: 5,000원">`
-                            : `<div class="reset-price-display">${escapeHtml(resetBingoState.prices.line)}</div>`
-                        }
+                    <!-- 1줄 리셋 -->
+                    <div class="reset-menu-card tier-line">
+                        <div class="reset-menu-top">
+                            <div class="reset-menu-icon">⚡</div>
+                            <div class="reset-menu-title-wrap">
+                                <div class="reset-menu-tier-tag">LINE RESET</div>
+                                <div class="reset-menu-name">1줄 리셋</div>
+                            </div>
+                        </div>
+                        <div class="reset-menu-price-row">
+                            <span class="reset-menu-balloon">🎈</span>
+                            ${isAdmin
+                                ? `<input type="text" class="reset-menu-input" value="${escapeHtml(resetBingoState.prices.line)}" oninput="updateResetPrice('line', this.value)" placeholder="500개">`
+                                : `<span class="reset-menu-price-text">${escapeHtml(resetBingoState.prices.line)}</span>`
+                            }
+                        </div>
+                        <div class="reset-menu-desc">└ 가로 또는 세로 1줄 통째로 초기화!</div>
                     </div>
 
-                    <div class="reset-price-card highlight-all">
-                        <div class="reset-price-label">전체 리셋</div>
-                        ${isAdmin
-                            ? `<input type="text" class="reset-price-input" value="${escapeHtml(resetBingoState.prices.all)}" oninput="updateResetPrice('all', this.value)" placeholder="예: 10,000원">`
-                            : `<div class="reset-price-display" style="color: var(--rose-point);">${escapeHtml(resetBingoState.prices.all)}</div>`
-                        }
+                    <!-- 전체 리셋 -->
+                    <div class="reset-menu-card tier-all">
+                        <div class="reset-menu-top">
+                            <div class="reset-menu-icon">💣</div>
+                            <div class="reset-menu-title-wrap">
+                                <div class="reset-menu-tier-tag">ALL CLEAR RESET</div>
+                                <div class="reset-menu-name">전체 리셋</div>
+                            </div>
+                        </div>
+                        <div class="reset-menu-price-row">
+                            <span class="reset-menu-balloon">🎈</span>
+                            ${isAdmin
+                                ? `<input type="text" class="reset-menu-input" value="${escapeHtml(resetBingoState.prices.all)}" oninput="updateResetPrice('all', this.value)" placeholder="1,000개">`
+                                : `<span class="reset-menu-price-text">${escapeHtml(resetBingoState.prices.all)}</span>`
+                            }
+                        </div>
+                        <div class="reset-menu-desc">└ 판 전체 태초마을행! 처음부터 다시!</div>
                     </div>
                 </div>
-
-                <p style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.45; margin-top: auto;">
-                    ※ 단가는 상황별로 자유롭게 수정 가능하며, 방송 송출 화면에 실시간으로 표시됩니다.
-                </p>
             </aside>
         </div>
     `;
