@@ -256,9 +256,9 @@ function triggerBingoClearCelebration() {
     }
 }
 
-/* 칸 클릭 (빙고 시작 상태에서는 시청자·참여자 모두 클릭 가능) */
+/* 칸 클릭 (관리자는 '빙고 시작' 상태에서 뒤집기 가능, 비로그인 시청자는 언제든 뒤집기 가능) */
 function handleBingoCellClick(idx) {
-    if (!bingoState.isPlaying) return;
+    if (window.state.isAdmin && !bingoState.isPlaying) return;
 
     const wasAllFlipped = bingoState.cells.every(c => c.flipped);
     bingoState.cells[idx].flipped = !bingoState.cells[idx].flipped;

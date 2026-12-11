@@ -1155,22 +1155,323 @@ table.roster-table {
     border-radius: 4px;
 }
 
-/* 리셋 빙고 (5x5 알파벳 + 줄 리셋) */
-.reset-board-wrap { display: flex; justify-content: center; }
-.reset-grid-6x6 { display: grid; grid-template-columns: 74px repeat(5, 1fr); grid-template-rows: 38px repeat(5, 1fr); gap: 8px; width: 100%; max-width: 620px; }
-.reset-corner-badge { background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 800; color: var(--text-muted); }
-.reset-line-btn { background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-secondary); font-size: 0.73rem; font-weight: 700; cursor: pointer; transition: all 0.15s ease; padding: 4px; }
-.reset-line-btn:hover:not(.readonly) { background: var(--pubg-red-soft); border-color: rgba(220, 38, 38, 0.35); color: var(--pubg-red); }
-.reset-line-btn.readonly { opacity: 0.5; cursor: default; }
-.reset-card { aspect-ratio: 1 / 1; perspective: 700px; cursor: pointer; user-select: none; }
-.reset-card-inner { position: relative; width: 100%; height: 100%; transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); transform-style: preserve-3d; }
-.reset-card.flipped .reset-card-inner { transform: rotateY(180deg); }
-.reset-card-front, .reset-card-back { position: absolute; inset: 0; border-radius: 10px; backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid var(--border-strong); box-shadow: var(--shadow-xs); }
-.reset-card-front { background: var(--bg-surface); color: var(--text-primary); font-size: 1.35rem; font-weight: 900; }
-.reset-card:hover:not(.flipped) .reset-card-front { background: var(--bg-hover); border-color: var(--rose-point); }
-.reset-card-back { background: var(--rose-point); border-color: var(--rose-point); color: #ffffff; transform: rotateY(180deg); gap: 2px; }
-.reset-card-back .back-letter { font-size: 1.25rem; font-weight: 900; }
-.reset-card-back .back-check { font-size: 0.68rem; font-weight: 700; opacity: 0.9; }
+/* ================= 리셋 빙고 (좌측 상태/로그 + 중앙 5x5 + 우측 단가표) ================= */
+.mission-workspace:has(#mission-panel-reset[style*="display: flex"]) {
+    max-width: 1360px;
+}
+
+.reset-layout-3col {
+    display: grid;
+    grid-template-columns: 270px 1fr 260px;
+    gap: 18px;
+    align-items: stretch;
+}
+
+.reset-side-panel {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* 좌측 상단: 누적 리셋 상태창 */
+.reset-stat-box {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 16px 14px;
+    text-align: center;
+}
+
+.reset-stat-title {
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+}
+
+.reset-stat-total {
+    font-size: 2.3rem;
+    font-weight: 900;
+    color: var(--rose-point);
+    line-height: 1.15;
+    margin: 6px 0 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.reset-stat-breakdown {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border-strong);
+}
+
+.reset-sub-stat {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 7px 4px;
+}
+
+.reset-sub-label {
+    font-size: 0.69rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin-bottom: 2px;
+}
+
+.reset-sub-val {
+    font-size: 0.96rem;
+    font-weight: 900;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+/* 좌측 하단: 스크롤 로그창 */
+.reset-log-box {
+    flex: 1;
+    min-height: 280px;
+    max-height: 430px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.reset-log-header {
+    padding: 9px 12px;
+    background: var(--bg-hover);
+    border-bottom: 1px solid var(--border-color);
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: var(--text-secondary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.reset-log-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.reset-log-item {
+    font-size: 0.76rem;
+    padding: 6px 9px;
+    border-radius: 6px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    line-height: 1.35;
+}
+
+.reset-log-item.log-open {
+    border-left: 3px solid var(--pubg-green);
+}
+
+.reset-log-item.log-reset-action {
+    border-left: 3px solid var(--pubg-red);
+    color: var(--pubg-red);
+    font-weight: 700;
+}
+
+/* 중앙 5x5 보드 영역 */
+.reset-center-panel {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+}
+
+.reset-board-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex: 1;
+}
+
+.reset-grid-6x6 {
+    display: grid;
+    grid-template-columns: 72px repeat(5, 1fr);
+    grid-template-rows: 38px repeat(5, 1fr);
+    gap: 8px;
+    width: 100%;
+    max-width: 580px;
+}
+
+.reset-corner-badge {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: var(--text-muted);
+}
+
+.reset-line-btn {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--text-secondary);
+    font-size: 0.73rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    padding: 4px;
+}
+
+.reset-line-btn:hover:not(.readonly) {
+    background: var(--pubg-red-soft);
+    border-color: rgba(220, 38, 38, 0.35);
+    color: var(--pubg-red);
+}
+
+.reset-line-btn.readonly {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.reset-card {
+    aspect-ratio: 1 / 1;
+    perspective: 700px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.reset-card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    transform-style: preserve-3d;
+}
+
+.reset-card.flipped .reset-card-inner {
+    transform: rotateY(180deg);
+}
+
+.reset-card-front,
+.reset-card-back {
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+    backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-xs);
+}
+
+.reset-card-front {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 1.35rem;
+    font-weight: 900;
+}
+
+.reset-card:hover:not(.flipped) .reset-card-front {
+    background: var(--bg-hover);
+    border-color: var(--rose-point);
+}
+
+.reset-card-back {
+    background: var(--rose-point);
+    border-color: var(--rose-point);
+    color: #ffffff;
+    transform: rotateY(180deg);
+    gap: 2px;
+}
+
+.reset-card-back .back-letter {
+    font-size: 1.25rem;
+    font-weight: 900;
+}
+
+.reset-card-back .back-check {
+    font-size: 0.68rem;
+    font-weight: 700;
+    opacity: 0.9;
+}
+
+/* 우측 패널: 리셋 단가 안내판 */
+.reset-price-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.reset-price-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.reset-price-card {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.reset-price-card.highlight-all {
+    background: var(--rose-soft);
+    border-color: var(--rose-border);
+}
+
+.reset-price-label {
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: var(--text-secondary);
+}
+
+.reset-price-card.highlight-all .reset-price-label {
+    color: var(--rose-point);
+}
+
+.reset-price-input {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 1.05rem;
+    font-weight: 900;
+    outline: none;
+}
+
+.reset-price-input:focus {
+    border-color: var(--rose-point);
+}
+
+.reset-price-display {
+    font-size: 1.15rem;
+    font-weight: 900;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+}
+
+@media (max-width: 1120px) {
+    .reset-layout-3col {
+        grid-template-columns: 1fr;
+    }
+}
 
 /* 폭탄 빙고 (10x10 십자 폭발 + 로그) */
 .bomb-layout { display: grid; grid-template-columns: 260px 1fr; gap: 18px; align-items: stretch; }
