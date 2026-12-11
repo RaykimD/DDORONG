@@ -239,12 +239,17 @@ function addHours(id, hours) {
     if (!v) return;
 
     v.remainingSeconds += hours * 3600;
-    v.lastUsed = Date.now();
     v.logs.unshift(`${nowStr()} | +${hours}시간 충전 완료`);
     if (v.logs.length > 50) v.logs.length = 50;
 
     saveState();
-    renderAll();
+
+    const liveSec = getLiveRemaining(v);
+    const formatted = formatHMS(liveSec);
+    document.querySelectorAll(`[data-live-timer="${v.id}"]`).forEach(el => {
+        el.textContent = formatted;
+        el.classList.toggle('time-low', liveSec <= 600 && liveSec > 0);
+    });
 }
 
 function addNewViewer() {
