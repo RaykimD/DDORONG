@@ -1,4 +1,4 @@
-const RESET_BINGO_STORAGE_KEY = 'ttorong_reset_bingo_v3';
+const RESET_BINGO_STORAGE_KEY = 'ttorong_reset_bingo_v4';
 
 // 알파벳 26자를 25칸에 모두 담기 위해 U/V를 한 칸으로 통합 + Z 포함
 const RESET_ALPHABETS = [
@@ -12,6 +12,7 @@ const RESET_ALPHABETS = [
 let resetBingoState = {
     letters: [...RESET_ALPHABETS],
     checked: Array(25).fill(false),
+    accentColor: '#d64566', // 기본 강조 색상 (로즈 핑크)
     cellResetCount: 0,
     lineResetCount: 0,
     allResetCount: 0,
@@ -36,7 +37,6 @@ function initResetBingo() {
         } catch (e) {}
     }
 
-    // 항상 26자(U/V 통합, Z 포함) 고정 순서 유지
     resetBingoState.letters = [...RESET_ALPHABETS];
 
     if (!Array.isArray(resetBingoState.checked) || resetBingoState.checked.length !== 25) {
@@ -65,12 +65,59 @@ function addResetBingoLog(type, message) {
     }
 }
 
+/* 팔레트 색상 변경 (뒤집힌 빙고판 칸 + 좌측 누적 리셋 숫자 동시 적용) */
+function setResetBingoAccentColor(hexColor) {
+    if (!window.state.isAdmin) return;
+    resetBingoState.accentColor = hexColor;
+    saveResetBingo();
+    renderResetBingo();
+}
+
+/* 100% 완성 시 CLEAR 배너 + 폭죽 연출 */
+function triggerResetBingoClearCelebration() {
+    const boardWrap = document.getElementById('reset-board-wrap');
+    if (boardWrap) {
+        const oldBanner = boardWrap.querySelector('.bingo-clear-banner');
+        if (oldBanner) oldBanner.remove();
+
+        const banner = document.createElement('div');
+        banner.className = 'bingo-clear-banner';
+        banner.innerHTML = `
+            <div class="bingo-clear-badge">🎉 CLEAR! 🎉</div>
+            <div class="bingo-clear-sub">25칸 전체 완성!</div>
+        `;
+        boardWrap.appendChild(banner);
+        setTimeout(() => banner.remove(), 3700);
+    }
+
+    const colors = ['#ff4d79', '#ffbe0b', '#3a86ff', '#06d6a0', '#8338ec', '#fb5607', '#ff85a1'];
+    for (let i = 0; i < 95; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.width = `${6 + Math.random() * 7}px`;
+        piece.style.height = `${10 + Math.random() * 10}px`;
+        piece.style.setProperty('--drift', `${(Math.random() - 0.5) * 240}px`);
+
+        const duration = 2.0 + Math.random() * 1.6;
+        const delay = Math.random() * 0.45;
+        piece.style.animationDuration = `${duration}s`;
+        piece.style.animationDelay = `${delay}s`;
+
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), (duration + delay) * 1000 + 100);
+    }
+}
+
 /* 칸 뒤집기 (시청자도 함께 클릭 가능 / 이미 열린 칸을 다시 닫으면 1개 리셋으로 집계) */
 function toggleResetBingoCell(idx) {
     const letter = resetBingoState.letters[idx];
     const wasChecked = resetBingoState.checked[idx];
+    const wasAllChecked = resetBingoState.checked.every(Boolean);
 
     resetBingoState.checked[idx] = !wasChecked;
+    const isNowAllChecked = resetBingoState.checked.every(Boolean);
 
     if (!wasChecked) {
         addResetBingoLog('open', `[${letter}] 칸 뒤집기 (오픈)`);
@@ -81,6 +128,11 @@ function toggleResetBingoCell(idx) {
 
     saveResetBingo();
     renderResetBingo();
+
+    // 방금 25번째 칸을 뒤집어 100%가 된 순간 폭죽 + CLEAR 연출 실행
+    if (!wasAllChecked && isNowAllChecked) {
+        triggerResetBingoClearCelebration();
+    }
 }
 
 /* 가로 1줄 리셋 (관리자 전용) */
@@ -128,7 +180,7 @@ function resetAllBingoBoard() {
 
     resetBingoState.checked = Array(25).fill(false);
     resetBingoState.allResetCount += 1;
-    addResetBingoLog('reset', '💥 전체 리셋 후원 발동!');
+    addResetBingoLog('reset', '전체 리셋 후원 발동!');
     saveResetBingo();
     renderResetBingo();
 }
@@ -162,8 +214,9 @@ function renderResetBingo() {
     const checkedCount = resetBingoState.checked.filter(Boolean).length;
     const percent = Math.round((checkedCount / 25) * 100);
     const totalResets = (resetBingoState.cellResetCount || 0) + (resetBingoState.lineResetCount || 0) + (resetBingoState.allResetCount || 0);
+    const accent = resetBingoState.accentColor || '#d64566';
 
-    // 6x6 그리드 생성 (1행: 세로줄 리셋 버튼 5개 / 2~6행: 가로줄 리셋 버튼 + 알파벳 카드 5개)
+    // 6x6 그리드 생성
     let gridHtml = `<div class="reset-corner-badge">줄 리셋</div>`;
     for (let c = 0; c < 5; c++) {
         gridHtml += `
@@ -199,6 +252,15 @@ function renderResetBingo() {
         }
     }
 
+    const paletteColors = ['#d64566', '#2563eb', '#7c3aed', '#059669', '#d97706', '#0891b2'];
+    const paletteHtml = paletteColors.map(color => `
+        <button type="button"
+                class="palette-swatch ${accent.toLowerCase() === color.toLowerCase() ? 'active' : ''}"
+                style="background:${color}; width:19px; height:19px;"
+                onclick="setResetBingoAccentColor('${color}')"
+                title="색상 변경"></button>
+    `).join('');
+
     const logsHtml = resetBingoState.logs.length > 0
         ? resetBingoState.logs.map(item => `
             <div class="reset-log-item ${item.type === 'reset' ? 'log-reset-action' : 'log-open'}">
@@ -208,7 +270,7 @@ function renderResetBingo() {
         : `<div style="text-align:center; color:var(--text-muted); font-size:0.76rem; padding:24px 8px;">아직 기록된 로그가 없습니다.</div>`;
 
     container.innerHTML = `
-        <div class="reset-layout-3col">
+        <div class="reset-layout-3col" style="--reset-accent: ${accent};">
             <!-- [좌측] 누적 리셋 상태창 + 스크롤 로그 -->
             <aside class="panel reset-side-panel">
                 <div class="reset-stat-box">
@@ -248,30 +310,36 @@ function renderResetBingo() {
                     <div class="bingo-progress-info">
                         <span class="bingo-counts">완료 ${checkedCount} / 25칸 (남은 ${25 - checkedCount}칸)</span>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span class="bingo-percent">${percent}%</span>
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                         ${isAdmin ? `
-                            <button class="btn btn-sm btn-rose topbar-hide-obs" onclick="resetAllBingoBoard()">💥 전체 리셋</button>
+                            <div class="bingo-palette-group topbar-hide-obs" title="완료 타일 & 누적 리셋 색상 선택">
+                                ${paletteHtml}
+                                <input type="color" value="${accent}" onchange="setResetBingoAccentColor(this.value)" class="palette-color-input" style="width:20px; height:20px;" title="직접 색상 선택">
+                            </div>
+                        ` : ''}
+                        <span class="bingo-percent" style="color: ${accent};">${percent}%</span>
+                        ${isAdmin ? `
+                            <button class="btn btn-sm btn-reset-all-vivid topbar-hide-obs" onclick="resetAllBingoBoard()">🔄 전체 리셋</button>
                         ` : ''}
                     </div>
                 </div>
 
                 <div class="progress-track">
-                    <div class="progress-fill" style="width: ${percent}%;"></div>
+                    <div class="progress-fill" style="width: ${percent}%; background: ${accent};"></div>
                 </div>
 
-                <div class="reset-board-wrap">
+                <div class="reset-board-wrap" id="reset-board-wrap" style="position: relative;">
                     <div class="reset-grid-6x6">
                         ${gridHtml}
                     </div>
                 </div>
             </section>
 
-            <!-- [우측] 심플 리셋 단가 메뉴판 -->
+            <!-- [우측] 선명한 컬러 리셋 단가 메뉴판 -->
             <aside class="panel reset-side-panel">
                 <div class="reset-price-header">
-                    <span style="font-size: 0.92rem; font-weight: 900;">🎈 리셋 단가표</span>
-                    <span style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted);">후원 안내</span>
+                    <span style="font-size: 0.95rem; font-weight: 900;">🎈 리셋 단가표</span>
+                    <span style="font-size: 0.72rem; font-weight: 800; color: var(--rose-point);">후원 안내</span>
                 </div>
 
                 <div class="reset-price-list">
@@ -306,7 +374,7 @@ function renderResetBingo() {
                     <div class="reset-menu-card tier-all">
                         <div class="reset-menu-row-top">
                             <span class="reset-menu-name">전체 리셋</span>
-                            <span class="reset-menu-badge" style="color: var(--rose-point);">25칸 전체</span>
+                            <span class="reset-menu-badge" style="color: #e11d48;">25칸 전체</span>
                         </div>
                         <div class="reset-menu-price-box">
                             <span>🎈</span>

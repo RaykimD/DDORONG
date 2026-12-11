@@ -1412,6 +1412,38 @@ table.roster-table {
 }
 
 /* 우측 패널: 방송용 리셋 단가 메뉴판 */
+/* 리셋 빙고 팔레트 색상 연동 (뒤집힌 카드 & 누적 리셋 숫자) */
+.reset-stat-total {
+    font-size: 2.3rem;
+    font-weight: 900;
+    color: var(--reset-accent, var(--rose-point));
+    line-height: 1.15;
+    margin: 6px 0 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.reset-card-back {
+    background: var(--reset-accent, var(--rose-point));
+    border-color: var(--reset-accent, var(--rose-point));
+    color: #ffffff;
+    transform: rotateY(180deg);
+    gap: 2px;
+}
+
+/* 전체 리셋 버튼 (아이콘·글씨 선명하게 대비되는 다크 골드 스타일) */
+.btn-reset-all-vivid {
+    background: #1f2937;
+    border-color: #1f2937;
+    color: #fde047;
+    font-weight: 800;
+}
+
+.btn-reset-all-vivid:hover {
+    background: #111827;
+    color: #fef08a;
+}
+
+/* 우측 패널: 선명한 컬러 리셋 단가 메뉴판 */
 .reset-price-header {
     display: flex;
     align-items: center;
@@ -1423,31 +1455,50 @@ table.roster-table {
 .reset-price-list {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 11px;
 }
 
 .reset-menu-card {
-    background: var(--bg-subtle);
-    border: 1px solid var(--border-color);
-    border-left: 4px solid var(--border-strong);
-    border-radius: 10px;
-    padding: 13px 14px;
+    border-radius: 12px;
+    padding: 14px 15px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 9px;
+    border: 1.5px solid transparent;
+    box-shadow: var(--shadow-xs);
 }
 
+/* 1개 리셋: 선명한 스카이 블루 카드 */
 .reset-menu-card.tier-cell {
-    border-left-color: #2563eb;
+    background: #e0f2fe;
+    border-color: #7dd3fc;
 }
 
+/* 1줄 리셋: 선명한 바이올렛 퍼플 카드 */
 .reset-menu-card.tier-line {
-    border-left-color: #7c3aed;
+    background: #ede9fe;
+    border-color: #c4b5fd;
 }
 
+/* 전체 리셋: 선명한 비비드 로즈 카드 */
 .reset-menu-card.tier-all {
-    border-left-color: var(--rose-point);
-    background: var(--rose-soft);
+    background: #ffe4e6;
+    border-color: #fda4af;
+}
+
+[data-theme="dark"] .reset-menu-card.tier-cell {
+    background: rgba(14, 165, 233, 0.22);
+    border-color: rgba(56, 189, 248, 0.45);
+}
+
+[data-theme="dark"] .reset-menu-card.tier-line {
+    background: rgba(139, 92, 246, 0.22);
+    border-color: rgba(167, 139, 250, 0.45);
+}
+
+[data-theme="dark"] .reset-menu-card.tier-all {
+    background: rgba(244, 63, 94, 0.24);
+    border-color: rgba(251, 113, 133, 0.5);
 }
 
 .reset-menu-row-top {
@@ -1458,49 +1509,77 @@ table.roster-table {
 }
 
 .reset-menu-name {
-    font-size: 0.92rem;
-    font-weight: 800;
-    color: var(--text-primary);
+    font-size: 0.96rem;
+    font-weight: 900;
+    color: #111827;
+}
+
+[data-theme="dark"] .reset-menu-name {
+    color: #f9fafb;
 }
 
 .reset-menu-badge {
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: var(--text-muted);
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.72);
+    color: #374151;
+}
+
+[data-theme="dark"] .reset-menu-badge {
+    background: rgba(0, 0, 0, 0.35);
+    color: #e5e7eb;
 }
 
 .reset-menu-price-box {
     display: flex;
     align-items: center;
-    gap: 6px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
+    gap: 7px;
+    background: #ffffff;
+    border: 1.5px solid rgba(17, 24, 39, 0.14);
     border-radius: 8px;
-    padding: 6px 10px;
+    padding: 7px 10px;
+}
+
+[data-theme="dark"] .reset-menu-price-box {
+    background: #13161b;
+    border-color: rgba(255, 255, 255, 0.2);
 }
 
 .reset-menu-input {
     width: 100%;
     border: none;
     background: transparent;
-    color: var(--text-primary);
-    font-size: 1.05rem;
+    color: #111827 !important;
+    -webkit-text-fill-color: #111827 !important;
+    opacity: 1 !important;
+    font-size: 1.12rem;
     font-weight: 900;
     outline: none;
 }
 
-.reset-menu-input:focus {
-    color: var(--rose-point);
+[data-theme="dark"] .reset-menu-input {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
 }
 
 .reset-menu-price-text {
-    font-size: 1.1rem;
+    font-size: 1.15rem;
     font-weight: 900;
-    color: var(--text-primary);
+    color: #111827;
+}
+
+[data-theme="dark"] .reset-menu-price-text {
+    color: #ffffff;
 }
 
 .reset-menu-card.tier-all .reset-menu-price-text {
-    color: var(--rose-point);
+    color: #e11d48;
+}
+
+[data-theme="dark"] .reset-menu-card.tier-all .reset-menu-price-text {
+    color: #fda4af;
 }
 
 .reset-menu-top {
