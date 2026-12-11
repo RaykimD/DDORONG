@@ -1536,15 +1536,15 @@ table.roster-table {
     display: flex;
     align-items: center;
     gap: 7px;
-    background: #ffffff;
-    border: 1.5px solid rgba(17, 24, 39, 0.14);
+    background: rgba(17, 24, 39, 0.06);
+    border: 1px solid rgba(17, 24, 39, 0.12);
     border-radius: 8px;
     padding: 7px 10px;
 }
 
 [data-theme="dark"] .reset-menu-price-box {
-    background: #13161b;
-    border-color: rgba(255, 255, 255, 0.2);
+    background: rgba(0, 0, 0, 0.25);
+    border-color: rgba(255, 255, 255, 0.14);
 }
 
 .reset-menu-input {

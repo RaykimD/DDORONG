@@ -252,15 +252,6 @@ function renderResetBingo() {
         }
     }
 
-    const paletteColors = ['#d64566', '#2563eb', '#7c3aed', '#059669', '#d97706', '#0891b2'];
-    const paletteHtml = paletteColors.map(color => `
-        <button type="button"
-                class="palette-swatch ${accent.toLowerCase() === color.toLowerCase() ? 'active' : ''}"
-                style="background:${color}; width:19px; height:19px;"
-                onclick="setResetBingoAccentColor('${color}')"
-                title="색상 변경"></button>
-    `).join('');
-
     const logsHtml = resetBingoState.logs.length > 0
         ? resetBingoState.logs.map(item => `
             <div class="reset-log-item ${item.type === 'reset' ? 'log-reset-action' : 'log-open'}">
@@ -312,10 +303,10 @@ function renderResetBingo() {
                     </div>
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                         ${isAdmin ? `
-                            <div class="bingo-palette-group topbar-hide-obs" title="완료 타일 & 누적 리셋 색상 선택">
-                                ${paletteHtml}
-                                <input type="color" value="${accent}" onchange="setResetBingoAccentColor(this.value)" class="palette-color-input" style="width:20px; height:20px;" title="직접 색상 선택">
-                            </div>
+                            <label class="topbar-hide-obs" style="display:inline-flex; align-items:center; gap:5px; font-size:0.78rem; font-weight:700; color:var(--text-secondary); cursor:pointer;">
+                                🎨 색상:
+                                <input type="color" value="${accent}" onchange="setResetBingoAccentColor(this.value)" style="width:28px; height:22px; border:1px solid var(--border-strong); border-radius:4px; padding:0; background:transparent; cursor:pointer;">
+                            </label>
                         ` : ''}
                         <span class="bingo-percent" style="color: ${accent};">${percent}%</span>
                         ${isAdmin ? `
@@ -339,7 +330,6 @@ function renderResetBingo() {
             <aside class="panel reset-side-panel">
                 <div class="reset-price-header">
                     <span style="font-size: 0.95rem; font-weight: 900;">🎈 리셋 단가표</span>
-                    <span style="font-size: 0.72rem; font-weight: 800; color: var(--rose-point);">후원 안내</span>
                 </div>
 
                 <div class="reset-price-list">
