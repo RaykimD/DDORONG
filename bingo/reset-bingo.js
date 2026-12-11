@@ -341,7 +341,7 @@ function renderResetBingo() {
                         <div class="reset-menu-price-box">
                             <span>🎈</span>
                             ${isAdmin
-                                ? `<input type="text" class="reset-menu-input" value="${escapeHtml(resetBingoState.prices.cell)}" oninput="updateResetPrice('cell', this.value)" placeholder="100개">`
+                                ? `<input type="text" class="reset-menu-input" style="width: ${Math.max(4, (resetBingoState.prices.cell || '100개').length + 1)}ch;" value="${escapeHtml(resetBingoState.prices.cell)}" oninput="this.style.width = Math.max(4, this.value.length + 1) + 'ch'; updateResetPrice('cell', this.value);" placeholder="100개">`
                                 : `<span class="reset-menu-price-text">${escapeHtml(resetBingoState.prices.cell)}</span>`
                             }
                         </div>
@@ -355,7 +355,7 @@ function renderResetBingo() {
                         <div class="reset-menu-price-box">
                             <span>🎈</span>
                             ${isAdmin
-                                ? `<input type="text" class="reset-menu-input" value="${escapeHtml(resetBingoState.prices.line)}" oninput="updateResetPrice('line', this.value)" placeholder="500개">`
+                                ? `<input type="text" class="reset-menu-input" style="width: ${Math.max(4, (resetBingoState.prices.line || '500개').length + 1)}ch;" value="${escapeHtml(resetBingoState.prices.line)}" oninput="this.style.width = Math.max(4, this.value.length + 1) + 'ch'; updateResetPrice('line', this.value);" placeholder="500개">`
                                 : `<span class="reset-menu-price-text">${escapeHtml(resetBingoState.prices.line)}</span>`
                             }
                         </div>
@@ -369,7 +369,7 @@ function renderResetBingo() {
                         <div class="reset-menu-price-box">
                             <span>🎈</span>
                             ${isAdmin
-                                ? `<input type="text" class="reset-menu-input" value="${escapeHtml(resetBingoState.prices.all)}" oninput="updateResetPrice('all', this.value)" placeholder="1,000개">`
+                                ? `<input type="text" class="reset-menu-input" style="width: ${Math.max(4, (resetBingoState.prices.all || '1,000개').length + 1)}ch;" value="${escapeHtml(resetBingoState.prices.all)}" oninput="this.style.width = Math.max(4, this.value.length + 1) + 'ch'; updateResetPrice('all', this.value);" placeholder="1,000개">`
                                 : `<span class="reset-menu-price-text">${escapeHtml(resetBingoState.prices.all)}</span>`
                             }
                         </div>

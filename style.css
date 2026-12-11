@@ -1533,23 +1533,22 @@ table.roster-table {
 }
 
 .reset-menu-price-box {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    background: rgba(17, 24, 39, 0.06);
-    border: 1px solid rgba(17, 24, 39, 0.12);
-    border-radius: 8px;
-    padding: 6px 10px;
+    align-self: center;
+    gap: 4px;
+    background: rgba(17, 24, 39, 0.08);
+    border-radius: 7px;
+    padding: 5px 12px;
+    margin-top: 2px;
 }
 
 [data-theme="dark"] .reset-menu-price-box {
-    background: rgba(0, 0, 0, 0.32);
-    border-color: rgba(255, 255, 255, 0.12);
+    background: rgba(0, 0, 0, 0.35);
 }
 
 .reset-menu-input {
-    width: 96px;
     border: none !important;
     border-bottom: none !important;
     background: transparent;
@@ -1557,10 +1556,11 @@ table.roster-table {
     color: #111827 !important;
     -webkit-text-fill-color: #111827 !important;
     opacity: 1 !important;
-    font-size: 1.12rem;
+    font-size: 1.08rem;
     font-weight: 900;
     outline: none;
     padding: 0;
+    min-width: 48px;
 }
 
 [data-theme="dark"] .reset-menu-input {
