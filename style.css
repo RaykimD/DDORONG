@@ -1028,6 +1028,42 @@ table.roster-table {
     pointer-events: none;
 }
 
+/* ================= 기본 빙고 타일 색상 & 이미지 투과 처리 ================= */
+.bingo-palette-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 29px;
+}
+
+.palette-swatch {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-strong);
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.palette-swatch:hover {
+    transform: scale(1.15);
+}
+
+.palette-swatch.active {
+    border: 2px solid var(--rose-point);
+    box-shadow: 0 0 0 2px var(--rose-soft);
+}
+
+.palette-color-input {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+}
+
 .bingo-grid {
     position: relative;
     z-index: 2;
@@ -1036,41 +1072,88 @@ table.roster-table {
     display: grid;
     gap: 3px;
     padding: 3px;
-    background: var(--border-strong);
-    transition: gap 0.4s ease, padding 0.4s ease, background-color 0.4s ease;
+    background: transparent;
+    transition: gap 0.35s ease, padding 0.35s ease;
 }
 
-.bingo-grid.all-cleared { gap: 0; padding: 0; background: transparent; }
+.bingo-grid.all-cleared {
+    gap: 0;
+    padding: 0;
+}
 
 .bingo-cell {
     position: relative;
-    background: var(--bg-surface);
+    background-color: var(--bingo-tile-bg, #ffe4ec);
+    color: #111827;
+    border-radius: 4px;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 4px;
     cursor: pointer;
     user-select: none;
-    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease, background-color 0.2s;
+    transition: opacity 0.28s ease, transform 0.25s ease, background-color 0.2s ease;
     overflow: hidden;
 }
 
-.bingo-cell:hover:not(.flipped) { background: var(--bg-hover); }
-.bingo-cell.flipped { background: rgba(255, 255, 255, 0.02); transform: rotateY(180deg); }
-.bingo-cell.flipped .cell-input, .bingo-cell.flipped .cell-text { opacity: 0; pointer-events: none; }
-.bingo-board.no-image .bingo-cell.flipped { background: var(--rose-soft); }
+.bingo-cell:hover:not(.flipped) {
+    filter: brightness(0.96);
+}
+
+/* 이미지가 있을 때: 칸을 뒤집으면 칸 자체가 투명해져서 뒤쪽 JPG/GIF 이미지가 선명히 보임 */
+.bingo-board.has-image .bingo-cell.flipped {
+    opacity: 0;
+    pointer-events: auto;
+}
+
+/* 이미지가 없을 때: 칸을 뒤집으면 은은한 완료(✔) 표시로 전환 */
+.bingo-board.no-image .bingo-cell.flipped {
+    background-color: var(--bg-subtle) !important;
+    opacity: 0.55;
+}
+
+.bingo-board.no-image .bingo-cell.flipped .cell-text {
+    opacity: 0.25;
+}
+
 .bingo-board.no-image .bingo-cell.flipped::after {
     content: '✔';
     position: absolute;
-    font-size: 1.4rem;
+    font-size: 1.45rem;
     font-weight: 900;
     color: var(--rose-point);
-    transform: rotateY(180deg);
 }
 
-.cell-text { font-weight: 800; text-align: center; word-break: break-word; line-height: 1.2; color: var(--text-primary); pointer-events: none; }
-.cell-input { width: 100%; height: 100%; border: none; background: transparent; text-align: center; font-weight: 800; color: var(--text-primary); outline: none; padding: 2px; }
-.cell-input:focus { background: var(--rose-soft); border-radius: 4px; }
+.cell-text {
+    font-weight: 800;
+    text-align: center;
+    word-break: break-word;
+    line-height: 1.2;
+    color: #111827;
+    pointer-events: none;
+}
+
+.cell-input {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: transparent;
+    text-align: center;
+    font-weight: 800;
+    color: #111827;
+    outline: none;
+    padding: 2px;
+}
+
+.cell-input::placeholder {
+    color: rgba(17, 24, 39, 0.38);
+    font-weight: 700;
+}
+
+.cell-input:focus {
+    background: rgba(255, 255, 255, 0.55);
+    border-radius: 4px;
+}
 
 /* 리셋 빙고 (5x5 알파벳 + 줄 리셋) */
 .reset-board-wrap { display: flex; justify-content: center; }

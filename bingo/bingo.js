@@ -1,55 +1,72 @@
-const BINGO_STORAGE_KEY = "ttorong_bingo_state_v2";
+const BINGO_STORAGE_KEY = 'ttorong_bingo_v2';
 
 let bingoState = {
-    cols: 4,
     rows: 4,
-    cells: [],
-    imageUrl: "",
-    isPlaying: false // false: 커스텀 입력 모드, true: 카드 클릭 시 뒤집히는 진행 모드
+    cols: 4,
+    isPlaying: false,
+    tileColor: '#ffe4ec', // 기본 색상: 옅은 분홍색
+    imageDataUrl: null,
+    imageName: '',
+    cells: []
 };
 
 function initBingo() {
-    const colsSelect = document.getElementById('bingo-cols');
-    const rowsSelect = document.getElementById('bingo-rows');
-
-    if (colsSelect && rowsSelect) {
-        let options = '';
-        for (let i = 3; i <= 10; i++) {
-            options += `<option value="${i}">${i}칸</option>`;
-        }
-        colsSelect.innerHTML = options;
-        rowsSelect.innerHTML = options;
-    }
-
     const saved = localStorage.getItem(BINGO_STORAGE_KEY);
     if (saved) {
         try {
             const parsed = JSON.parse(saved);
-            if (parsed.cols && parsed.rows && Array.isArray(parsed.cells)) {
-                bingoState = parsed;
-            }
+            bingoState = { ...bingoState, ...parsed };
         } catch (e) {}
     }
 
-    if (bingoState.cells.length !== bingoState.cols * bingoState.rows) {
-        bingoState.cells = Array.from({ length: bingoState.cols * bingoState.rows }, () => ({
-            text: "",
+    const total = bingoState.rows * bingoState.cols;
+    if (!Array.isArray(bingoState.cells) || bingoState.cells.length !== total) {
+        bingoState.cells = Array.from({ length: total }, (_, idx) => ({
+            text: String(idx + 1),
             flipped: false
         }));
     }
 
-    if (colsSelect) colsSelect.value = String(bingoState.cols);
-    if (rowsSelect) rowsSelect.value = String(bingoState.rows);
-
+    populateBingoSizeSelects();
     renderBingo();
+}
+
+function populateBingoSizeSelects() {
+    const colsSel = document.getElementById('bingo-cols');
+    const rowsSel = document.getElementById('bingo-rows');
+    if (!colsSel || !rowsSel) return;
+
+    const optionsHtml = Array.from({ length: 10 }, (_, i) => {
+        const n = i + 1;
+        return `<option value="${n}">${n}칸</option>`;
+    }).join('');
+
+    colsSel.innerHTML = optionsHtml;
+    rowsSel.innerHTML = optionsHtml;
+    colsSel.value = String(bingoState.cols);
+    rowsSel.value = String(bingoState.rows);
 }
 
 function saveBingoState() {
     try {
         localStorage.setItem(BINGO_STORAGE_KEY, JSON.stringify(bingoState));
     } catch (e) {
-        console.warn("이미지 용량이 커서 브라우저 임시 메모리에 유지됩니다.");
+        // 용량이 큰 GIF는 현재 세션 메모리에 유지하고 텍스트/상태만 저장
+        try {
+            const lightState = { ...bingoState, imageDataUrl: null };
+            localStorage.setItem(BINGO_STORAGE_KEY, JSON.stringify(lightState));
+        } catch (err) {}
     }
+}
+
+/* 타일 색상 팔레트 변경 */
+function setBingoTileColor(hexColor) {
+    if (!window.state.isAdmin) return;
+    bingoState.tileColor = hexColor;
+    const picker = document.getElementById('bingo-tile-color-picker');
+    if (picker) picker.value = hexColor;
+    saveBingoState();
+    renderBingo();
 }
 
 function resizeBingoGrid() {
@@ -58,48 +75,59 @@ function resizeBingoGrid() {
     const rows = parseInt(document.getElementById('bingo-rows').value) || 4;
     const total = cols * rows;
 
-    const nextCells = Array.from({ length: total }, (_, idx) => {
-        return bingoState.cells[idx]
-            ? { ...bingoState.cells[idx] }
-            : { text: "", flipped: false };
-    });
-
     bingoState.cols = cols;
     bingoState.rows = rows;
-    bingoState.cells = nextCells;
+    bingoState.isPlaying = false;
+    bingoState.cells = Array.from({ length: total }, (_, idx) => ({
+        text: String(idx + 1),
+        flipped: false
+    }));
 
     saveBingoState();
     renderBingo();
 }
 
-/* 숫자 랜덤: 채운 직후 바로 카드를 눌러 뒤집을 수 있도록 시작 모드로 자동 전환 */
+/* 1~100 중복 없는 숫자 랜덤 (시작 버튼 누르기 전까지는 편집 상태 유지) */
 function fillBingoRandomNumbers() {
     if (!window.state.isAdmin) return;
-    const total = bingoState.cols * bingoState.rows;
-    const pool = Array.from({ length: 100 }, (_, i) => String(i + 1));
+    const total = bingoState.rows * bingoState.cols;
+    const pool = Array.from({ length: 100 }, (_, i) => i + 1);
 
     for (let i = pool.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [pool[i], pool[j]] = [pool[j], pool[i]];
     }
 
-    bingoState.cells = pool.slice(0, total).map(num => ({
-        text: num,
+    bingoState.cells = Array.from({ length: total }, (_, idx) => ({
+        text: String(pool[idx]),
         flipped: false
     }));
-    bingoState.isPlaying = true;
 
     saveBingoState();
     renderBingo();
 }
 
-/* 알파벳 랜덤: 채운 직후 바로 시작 모드로 자동 전환 */
+/* 1번부터 순서대로 자동 채우기 (시작 버튼 누르기 전까지는 편집 상태 유지) */
+function fillBingoSequentialNumbers() {
+    if (!window.state.isAdmin) return;
+    const total = bingoState.rows * bingoState.cols;
+
+    bingoState.cells = Array.from({ length: total }, (_, idx) => ({
+        text: String(idx + 1),
+        flipped: false
+    }));
+
+    saveBingoState();
+    renderBingo();
+}
+
+/* 알파벳 랜덤 (시작 버튼 누르기 전까지는 편집 상태 유지) */
 function fillBingoRandomLetters() {
     if (!window.state.isAdmin) return;
-    const total = bingoState.cols * bingoState.rows;
-    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-
+    const total = bingoState.rows * bingoState.cols;
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
     let pool = [];
+
     while (pool.length < total) {
         const copy = [...alphabet];
         for (let i = copy.length - 1; i > 0; i--) {
@@ -109,107 +137,118 @@ function fillBingoRandomLetters() {
         pool = pool.concat(copy);
     }
 
-    bingoState.cells = pool.slice(0, total).map(ch => ({
-        text: ch,
+    bingoState.cells = Array.from({ length: total }, (_, idx) => ({
+        text: pool[idx],
         flipped: false
     }));
-    bingoState.isPlaying = true;
 
     saveBingoState();
     renderBingo();
 }
 
-/* 커스텀 초기화: 직접 글자를 입력할 수 있도록 편집 모드로 전환 */
+/* 커스텀 초기화: 입력값 비우고 1, 2, 3... placeholder 표시 (시작 시 비어있으면 숫자 그대로 적용) */
 function clearBingoTexts() {
     if (!window.state.isAdmin) return;
-    const total = bingoState.cols * bingoState.rows;
+    const total = bingoState.rows * bingoState.cols;
+    bingoState.isPlaying = false;
     bingoState.cells = Array.from({ length: total }, () => ({
-        text: "",
+        text: '',
         flipped: false
     }));
-    bingoState.isPlaying = false;
-
     saveBingoState();
     renderBingo();
 }
 
-/* 시작 모드 <-> 칸 수정 모드 토글 */
-function toggleBingoPlayMode() {
-    if (!window.state.isAdmin) return;
-    bingoState.isPlaying = !bingoState.isPlaying;
-    saveBingoState();
-    renderBingo();
-}
-
-/* 이미지 업로드 + 완료 시 버튼 연두색('업로드 완료 ✓') 표시 */
+/* 이미지 업로드 (JPG, PNG, GIF, WEBP 모두 지원) */
 function handleBingoImageUpload(event) {
     if (!window.state.isAdmin) return;
     const file = event.target.files[0];
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = function (e) {
-        bingoState.imageUrl = e.target.result;
+    reader.onload = (e) => {
+        bingoState.imageDataUrl = e.target.result;
+        bingoState.imageName = file.name;
         saveBingoState();
         renderBingo();
     };
     reader.readAsDataURL(file);
+    event.target.value = '';
 }
 
-function resetBingoFlips() {
+/* 시작 <-> 편집 전환 (빈 칸이 있으면 자동으로 칸 번호 1, 2, 3... 채워서 시작) */
+function toggleBingoPlayMode() {
     if (!window.state.isAdmin) return;
-    bingoState.cells.forEach(c => c.flipped = false);
-    saveBingoState();
-    renderBingo();
-}
 
-function handleBingoCellClick(index) {
-    if (!window.state.isAdmin) return;
-    // 편집 모드일 때는 input 타이핑이 우선되므로 뒤집지 않음
-    if (!bingoState.isPlaying) return;
-
-    const cell = bingoState.cells[index];
-    if (!cell) return;
-
-    cell.flipped = !cell.flipped;
-    saveBingoState();
-    renderBingo();
-}
-
-function updateBingoCellText(index, value) {
-    if (!window.state.isAdmin) return;
-    if (bingoState.cells[index]) {
-        bingoState.cells[index].text = value;
-        saveBingoState();
+    if (!bingoState.isPlaying) {
+        bingoState.cells.forEach((cell, idx) => {
+            if (!String(cell.text || '').trim()) {
+                cell.text = String(idx + 1);
+            }
+        });
     }
+
+    bingoState.isPlaying = !bingoState.isPlaying;
+    saveBingoState();
+    renderBingo();
+}
+
+/* 전체 초기화: 모든 칸 뒤집기 해제 + 배경 이미지 제거 + 기본 번호 초기화 */
+function resetBingoAll() {
+    if (!window.state.isAdmin) return;
+    if (!confirm('빙고판의 모든 칸과 업로드된 이미지를 전체 초기화하시겠습니까?')) return;
+
+    const total = bingoState.rows * bingoState.cols;
+    bingoState.isPlaying = false;
+    bingoState.imageDataUrl = null;
+    bingoState.imageName = '';
+    bingoState.cells = Array.from({ length: total }, (_, idx) => ({
+        text: String(idx + 1),
+        flipped: false
+    }));
+
+    saveBingoState();
+    renderBingo();
+}
+
+function updateBingoCellText(idx, value) {
+    if (!bingoState.cells[idx]) return;
+    bingoState.cells[idx].text = value;
+    saveBingoState();
+}
+
+/* 칸 클릭 (빙고 시작 상태에서는 시청자·참여자 모두 클릭 가능) */
+function handleBingoCellClick(idx) {
+    if (!bingoState.isPlaying) return;
+    bingoState.cells[idx].flipped = !bingoState.cells[idx].flipped;
+    saveBingoState();
+    renderBingo();
 }
 
 function renderBingo() {
-    const board = document.getElementById('bingo-board');
     const grid = document.getElementById('bingo-grid');
+    const board = document.getElementById('bingo-board');
     const bgImg = document.getElementById('bingo-bg-image');
-    if (!board || !grid) return;
+    if (!grid || !board || !bgImg) return;
 
-    const total = bingoState.cols * bingoState.rows;
+    const total = bingoState.rows * bingoState.cols;
     const flippedCount = bingoState.cells.filter(c => c.flipped).length;
-    const remainingCount = total - flippedCount;
+    const remainCount = total - flippedCount;
     const percent = total > 0 ? Math.round((flippedCount / total) * 100) : 0;
 
-    // 진행률 및 상태 배지 업데이트
-    document.getElementById('bingo-count-text').textContent =
-        `뒤집힌 칸 ${flippedCount} / ${total} (남은 칸 ${remainingCount})`;
-    document.getElementById('bingo-percent-text').textContent = `${percent}%`;
-    document.getElementById('bingo-progress-bar').style.width = `${percent}%`;
+    // 칸 수 & 퍼센테이지 업데이트
+    const countEl = document.getElementById('bingo-count-text');
+    const pctEl = document.getElementById('bingo-percent-text');
+    const barEl = document.getElementById('bingo-progress-bar');
+    if (countEl) countEl.textContent = `뒤집힌 칸 ${flippedCount} / ${total} (남은 칸 ${remainCount})`;
+    if (pctEl) pctEl.textContent = `${percent}%`;
+    if (barEl) barEl.style.width = `${percent}%`;
 
-    const statusPill = document.getElementById('bingo-status-pill');
+    // 시작 버튼 상태 업데이트
     const modeBtn = document.getElementById('bingo-mode-btn');
-    if (statusPill) {
-        statusPill.textContent = bingoState.isPlaying ? '▶ 진행 중 (클릭 시 뒤집기)' : '✏️ 칸 편집 중';
-        statusPill.classList.toggle('playing', bingoState.isPlaying);
-    }
     if (modeBtn) {
         if (bingoState.isPlaying) {
-            modeBtn.textContent = '✏️ 칸 수정 모드';
+            modeBtn.textContent = '✏️ 칸 편집하기';
             modeBtn.classList.remove('btn-rose');
         } else {
             modeBtn.textContent = '▶ 빙고 시작';
@@ -217,48 +256,69 @@ function renderBingo() {
         }
     }
 
-    // 이미지 업로드 버튼 상태 ('이미지 파일 선택' -> '업로드 완료 ✓')
+    // 팔레트 선택 표시 업데이트
+    const currentColor = bingoState.tileColor || '#ffe4ec';
+    board.style.setProperty('--bingo-tile-bg', currentColor);
+    document.querySelectorAll('.palette-swatch').forEach(btn => {
+        const bg = btn.getAttribute('style') || '';
+        btn.classList.toggle('active', bg.toLowerCase().includes(currentColor.toLowerCase()));
+    });
+
+    // 이미지 업로드 버튼 상태 업데이트
     const uploadLabel = document.getElementById('bingo-upload-label');
     const uploadText = document.getElementById('bingo-upload-text');
-    if (bingoState.imageUrl) {
-        bgImg.src = bingoState.imageUrl;
-        bgImg.style.display = 'block';
-        board.classList.remove('no-image');
-        if (uploadLabel) {
+    if (uploadLabel && uploadText) {
+        if (bingoState.imageDataUrl) {
             uploadLabel.classList.remove('btn-gold');
             uploadLabel.classList.add('btn-uploaded');
-        }
-        if (uploadText) uploadText.textContent = '업로드 완료 ✓';
-    } else {
-        bgImg.style.display = 'none';
-        board.classList.add('no-image');
-        if (uploadLabel) {
-            uploadLabel.classList.add('btn-gold');
+            uploadText.textContent = '✅ 이미지 적용됨';
+        } else {
             uploadLabel.classList.remove('btn-uploaded');
+            uploadLabel.classList.add('btn-gold');
+            uploadText.textContent = '🖼️ 이미지 파일 선택';
         }
-        if (uploadText) uploadText.textContent = '🖼️ 이미지 파일 선택';
     }
 
-    board.style.aspectRatio = `${bingoState.cols} / ${bingoState.rows}`;
+    // 배경 이미지 표시 여부
+    if (bingoState.imageDataUrl) {
+        bgImg.src = bingoState.imageDataUrl;
+        bgImg.style.display = 'block';
+        board.classList.add('has-image');
+        board.classList.remove('no-image');
+    } else {
+        bgImg.removeAttribute('src');
+        bgImg.style.display = 'none';
+        board.classList.remove('has-image');
+        board.classList.add('no-image');
+    }
+
+    const maxDim = Math.max(bingoState.rows, bingoState.cols);
+    const fontSize = maxDim >= 8 ? '0.78rem' : maxDim >= 6 ? '0.95rem' : '1.2rem';
+
     grid.style.gridTemplateColumns = `repeat(${bingoState.cols}, 1fr)`;
     grid.style.gridTemplateRows = `repeat(${bingoState.rows}, 1fr)`;
-    grid.classList.toggle('all-cleared', flippedCount === total && total > 0);
+    grid.classList.toggle('all-cleared', flippedCount === total && total > 0 && Boolean(bingoState.imageDataUrl));
 
-    const maxDim = Math.max(bingoState.cols, bingoState.rows);
-    const fontSize = maxDim >= 8 ? '0.75rem' : maxDim >= 6 ? '0.92rem' : '1.15rem';
-
-    // 진행 모드(isPlaying)일 때는 input 대신 span을 렌더링해 어디를 눌러도 즉시 뒤집힘
-    const canEdit = window.state.isAdmin && !bingoState.isPlaying;
+    const canEdit = !bingoState.isPlaying && window.state.isAdmin;
 
     grid.innerHTML = bingoState.cells.map((cell, idx) => {
-        const innerContent = canEdit
-            ? `<input type="text" class="cell-input" style="font-size:${fontSize}" value="${escapeHtml(cell.text)}"
-                      placeholder="${idx + 1}" oninput="updateBingoCellText(${idx}, this.value)">`
-            : `<span class="cell-text" style="font-size:${fontSize}">${escapeHtml(cell.text)}</span>`;
+        if (canEdit) {
+            return `
+                <div class="bingo-cell">
+                    <input type="text"
+                           class="cell-input"
+                           style="font-size: ${fontSize};"
+                           value="${escapeHtml(cell.text)}"
+                           placeholder="${idx + 1}"
+                           oninput="updateBingoCellText(${idx}, this.value)">
+                </div>
+            `;
+        }
 
         return `
-            <div class="bingo-cell ${cell.flipped ? 'flipped' : ''}" onclick="handleBingoCellClick(${idx})">
-                ${innerContent}
+            <div class="bingo-cell ${cell.flipped ? 'flipped' : ''}"
+                 onclick="handleBingoCellClick(${idx})">
+                <span class="cell-text" style="font-size: ${fontSize};">${escapeHtml(cell.text)}</span>
             </div>
         `;
     }).join('');

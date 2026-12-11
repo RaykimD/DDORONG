@@ -247,11 +247,27 @@
                         <div class="control-divider"></div>
 
                         <div class="control-unit">
-                            <label>칸 채우기 (랜덤 선택 시 자동 시작)</label>
+                            <label>칸 채우기 (설정 후 시작 버튼 클릭)</label>
                             <div class="btn-group">
-                                <button class="btn btn-sm" onclick="fillBingoRandomNumbers()">🔢 숫자 랜덤 (1~100)</button>
+                                <button class="btn btn-sm" onclick="fillBingoRandomNumbers()">🎲 숫자 랜덤 (1~100)</button>
+                                <button class="btn btn-sm" onclick="fillBingoSequentialNumbers()">🔢 숫자 순서대로 (1~)</button>
                                 <button class="btn btn-sm" onclick="fillBingoRandomLetters()">🔤 알파벳 랜덤 (A~Z)</button>
                                 <button class="btn btn-sm" onclick="clearBingoTexts()">✏️ 커스텀 초기화</button>
+                            </div>
+                        </div>
+
+                        <div class="control-divider"></div>
+
+                        <div class="control-unit">
+                            <label>타일 색상 팔레트 (기본: 옅은 분홍)</label>
+                            <div class="bingo-palette-group">
+                                <button type="button" class="palette-swatch" style="background:#ffe4ec;" onclick="setBingoTileColor('#ffe4ec')" title="옅은 분홍 (기본)"></button>
+                                <button type="button" class="palette-swatch" style="background:#fff3cd;" onclick="setBingoTileColor('#fff3cd')" title="옅은 노랑"></button>
+                                <button type="button" class="palette-swatch" style="background:#e0f2fe;" onclick="setBingoTileColor('#e0f2fe')" title="옅은 하늘"></button>
+                                <button type="button" class="palette-swatch" style="background:#dcfce7;" onclick="setBingoTileColor('#dcfce7')" title="옅은 연두"></button>
+                                <button type="button" class="palette-swatch" style="background:#f3e8ff;" onclick="setBingoTileColor('#f3e8ff')" title="옅은 보라"></button>
+                                <button type="button" class="palette-swatch" style="background:#ffffff;" onclick="setBingoTileColor('#ffffff')" title="화이트"></button>
+                                <input type="color" id="bingo-tile-color-picker" value="#ffe4ec" onchange="setBingoTileColor(this.value)" title="직접 색상 선택" class="palette-color-input">
                             </div>
                         </div>
 
@@ -267,7 +283,9 @@
                                 <button class="btn btn-sm btn-rose" id="bingo-mode-btn" onclick="toggleBingoPlayMode()">
                                     ▶ 빙고 시작
                                 </button>
-                                <button class="btn btn-sm" onclick="resetBingoFlips()">🔄 전체 덮기</button>
+                                <button class="btn btn-sm" style="color: var(--pubg-red); border-color: rgba(220,38,38,0.3);" onclick="resetBingoAll()">
+                                    🔄 전체 초기화
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -276,8 +294,6 @@
                 <section class="panel bingo-stage">
                     <div class="bingo-progress-header">
                         <div class="bingo-progress-info">
-                            <span class="bingo-badge">🎯 IMAGE BINGO</span>
-                            <span class="mode-pill" id="bingo-status-pill">✏️ 칸 편집 중</span>
                             <span class="bingo-counts" id="bingo-count-text">뒤집힌 칸 0 / 16 (남은 칸 16)</span>
                         </div>
                         <span class="bingo-percent" id="bingo-percent-text">0%</span>
@@ -518,11 +534,11 @@
     </script>
 
     <!-- 기능별 분리 스크립트 -->
-    <script src="squad.js?v=11"></script>
-    <script src="bingo/bingo.js?v=11"></script>
-    <script src="bingo/reset-bingo.js?v=11"></script>
-    <script src="bingo/bomb-bingo.js?v=11"></script>
-    <script src="bingo/wall-kill.js?v=11"></script>
+    <script src="squad.js?v=12"></script>
+    <script src="bingo/bingo.js?v=12"></script>
+    <script src="bingo/reset-bingo.js?v=12"></script>
+    <script src="bingo/bomb-bingo.js?v=12"></script>
+    <script src="bingo/wall-kill.js?v=12"></script>
 </body>
 
 </html>
