@@ -170,87 +170,140 @@
 
     <!-- ================= [탭 2] 미션 시트지 화면 ================= -->
     <main class="mission-workspace" id="view-mission" style="display: none;">
-        <div class="mission-subnav topbar-hide-obs">
-            <button class="subtab-btn active" id="subtab-btn-bingo" onclick="switchMissionSubTab('bingo')">
-                🎯 기본 빙고
-            </button>
-            <button class="subtab-btn" id="subtab-btn-reset" onclick="switchMissionSubTab('reset')">
-                🔄 리셋 빙고
-            </button>
-            <button class="subtab-btn" id="subtab-btn-bomb" onclick="switchMissionSubTab('bomb')">
-                💣 폭탄 빙고
-            </button>
-        </div>
+        <!-- [미션 선택 로비] 4개 박스형 버튼 카드 -->
+        <section id="mission-hub-selector" class="panel mission-hub-panel">
+            <div style="margin-bottom: 18px;">
+                <span class="bingo-badge">MISSION SHEETS</span>
+                <h3 style="font-size: 1.2rem; font-weight: 900; margin-top: 8px;">진행할 미션 시트지를 선택하세요</h3>
+                <p style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 4px;">
+                    컨텐츠를 선택하면 해당 시트지로 이동합니다. (세팅은 관리자 전용, 칸 선택은 참여자 공용)
+                </p>
+            </div>
 
-        <!-- [서브 1] 기본 이미지 뒤집기 빙고 -->
-        <div id="mission-panel-bingo" class="mission-subpanel">
-            <section class="panel bingo-controls topbar-hide-obs admin-only-block" style="display: none;">
-                <div class="bingo-control-row">
-                    <div class="control-unit">
-                        <label>가로(열)</label>
-                        <select class="clean-select" id="bingo-cols" onchange="resizeBingoGrid()"></select>
-                    </div>
-                    <div class="control-unit">
-                        <label>세로(행)</label>
-                        <select class="clean-select" id="bingo-rows" onchange="resizeBingoGrid()"></select>
-                    </div>
+            <div class="mission-select-grid">
+                <div class="mission-select-card" onclick="openMissionSheet('bingo')">
+                    <div class="mission-card-num">01</div>
+                    <div class="mission-card-icon">🎯</div>
+                    <div class="mission-card-title">기본 빙고</div>
+                    <div class="mission-card-desc">커스텀 칸 채우기 및 배경 이미지 뒤집기 빙고</div>
+                </div>
 
-                    <div class="control-divider"></div>
+                <div class="mission-select-card" onclick="openMissionSheet('reset')">
+                    <div class="mission-card-num">02</div>
+                    <div class="mission-card-icon">🔄</div>
+                    <div class="mission-card-title">리셋 빙고</div>
+                    <div class="mission-card-desc">5×5 알파벳(A~Z, U/V) 3D 뒤집기 및 가로·세로줄 리셋</div>
+                </div>
 
-                    <div class="control-unit">
-                        <label>칸 채우기 (랜덤 선택 시 자동 시작)</label>
-                        <div class="btn-group">
-                            <button class="btn btn-sm" onclick="fillBingoRandomNumbers()">🔢 숫자 랜덤 (1~100)</button>
-                            <button class="btn btn-sm" onclick="fillBingoRandomLetters()">🔤 알파벳 랜덤 (A~Z)</button>
-                            <button class="btn btn-sm" onclick="clearBingoTexts()">✏️ 커스텀 초기화</button>
+                <div class="mission-select-card" onclick="openMissionSheet('bomb')">
+                    <div class="mission-card-num">03</div>
+                    <div class="mission-card-icon">💣</div>
+                    <div class="mission-card-title">폭탄 빙고</div>
+                    <div class="mission-card-desc">10×10 십자(+) 폭발 범위 및 실시간 설치·해제 로그</div>
+                </div>
+
+                <div class="mission-select-card" onclick="openMissionSheet('wallkill')">
+                    <div class="mission-card-num">04</div>
+                    <div class="mission-card-icon">🔫</div>
+                    <div class="mission-card-title">벽킬딜</div>
+                    <div class="mission-card-desc">라운드별 킬·딜·데스·치킨 점수 및 목표 달성률 시트</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- [미션 시트 활성 뷰] 상단 뒤로가기 + 빠른 전환 바 -->
+        <div id="mission-active-wrapper" style="display: none; flex-direction: column; gap: 16px;">
+            <div class="mission-subnav topbar-hide-obs">
+                <button class="btn btn-sm" onclick="backToMissionHub()" style="font-weight: 800;">
+                    ← 미션 목록
+                </button>
+                <button class="subtab-btn" id="subtab-btn-bingo" onclick="openMissionSheet('bingo')">
+                    🎯 기본 빙고
+                </button>
+                <button class="subtab-btn" id="subtab-btn-reset" onclick="openMissionSheet('reset')">
+                    🔄 리셋 빙고
+                </button>
+                <button class="subtab-btn" id="subtab-btn-bomb" onclick="openMissionSheet('bomb')">
+                    💣 폭탄 빙고
+                </button>
+                <button class="subtab-btn" id="subtab-btn-wallkill" onclick="openMissionSheet('wallkill')">
+                    🔫 벽킬딜
+                </button>
+            </div>
+
+            <!-- [서브 1] 기본 이미지 뒤집기 빙고 -->
+            <div id="mission-panel-bingo" class="mission-subpanel">
+                <section class="panel bingo-controls topbar-hide-obs admin-only-block" style="display: none;">
+                    <div class="bingo-control-row">
+                        <div class="control-unit">
+                            <label>가로(열)</label>
+                            <select class="clean-select" id="bingo-cols" onchange="resizeBingoGrid()"></select>
+                        </div>
+                        <div class="control-unit">
+                            <label>세로(행)</label>
+                            <select class="clean-select" id="bingo-rows" onchange="resizeBingoGrid()"></select>
+                        </div>
+
+                        <div class="control-divider"></div>
+
+                        <div class="control-unit">
+                            <label>칸 채우기 (랜덤 선택 시 자동 시작)</label>
+                            <div class="btn-group">
+                                <button class="btn btn-sm" onclick="fillBingoRandomNumbers()">🔢 숫자 랜덤 (1~100)</button>
+                                <button class="btn btn-sm" onclick="fillBingoRandomLetters()">🔤 알파벳 랜덤 (A~Z)</button>
+                                <button class="btn btn-sm" onclick="clearBingoTexts()">✏️ 커스텀 초기화</button>
+                            </div>
+                        </div>
+
+                        <div class="control-divider"></div>
+
+                        <div class="control-unit">
+                            <label>배경 이미지 & 진행 제어</label>
+                            <div class="btn-group">
+                                <label class="btn btn-sm btn-gold" id="bingo-upload-label" style="cursor: pointer;">
+                                    <span id="bingo-upload-text">🖼️ 이미지 파일 선택</span>
+                                    <input type="file" id="bingo-image-input" accept=".gif,.jpg,.jpeg,.png,.webp,image/*" style="display: none;" onchange="handleBingoImageUpload(event)">
+                                </label>
+                                <button class="btn btn-sm btn-rose" id="bingo-mode-btn" onclick="toggleBingoPlayMode()">
+                                    ▶ 빙고 시작
+                                </button>
+                                <button class="btn btn-sm" onclick="resetBingoFlips()">🔄 전체 덮기</button>
+                            </div>
                         </div>
                     </div>
+                </section>
 
-                    <div class="control-divider"></div>
+                <section class="panel bingo-stage">
+                    <div class="bingo-progress-header">
+                        <div class="bingo-progress-info">
+                            <span class="bingo-badge">🎯 IMAGE BINGO</span>
+                            <span class="mode-pill" id="bingo-status-pill">✏️ 칸 편집 중</span>
+                            <span class="bingo-counts" id="bingo-count-text">뒤집힌 칸 0 / 16 (남은 칸 16)</span>
+                        </div>
+                        <span class="bingo-percent" id="bingo-percent-text">0%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="bingo-progress-bar" style="width: 0%;"></div>
+                    </div>
 
-                    <div class="control-unit">
-                        <label>배경 이미지 & 진행 제어</label>
-                        <div class="btn-group">
-                            <label class="btn btn-sm btn-gold" id="bingo-upload-label" style="cursor: pointer;">
-                                <span id="bingo-upload-text">🖼️ 이미지 파일 선택</span>
-                                <input type="file" id="bingo-image-input" accept=".gif,.jpg,.jpeg,.png,.webp,image/*" style="display: none;" onchange="handleBingoImageUpload(event)">
-                            </label>
-                            <button class="btn btn-sm btn-rose" id="bingo-mode-btn" onclick="toggleBingoPlayMode()">
-                                ▶ 빙고 시작
-                            </button>
-                            <button class="btn btn-sm" onclick="resetBingoFlips()">🔄 전체 덮기</button>
+                    <div class="bingo-board-wrapper">
+                        <div class="bingo-board" id="bingo-board">
+                            <img id="bingo-bg-image" class="bingo-bg-image" alt="" style="display: none;">
+                            <div class="bingo-grid" id="bingo-grid"></div>
                         </div>
                     </div>
-                </div>
-            </section>
+                </section>
+            </div>
 
-            <section class="panel bingo-stage">
-                <div class="bingo-progress-header">
-                    <div class="bingo-progress-info">
-                        <span class="bingo-badge">🎯 IMAGE BINGO</span>
-                        <span class="mode-pill" id="bingo-status-pill">✏️ 칸 편집 중</span>
-                        <span class="bingo-counts" id="bingo-count-text">뒤집힌 칸 0 / 16 (남은 칸 16)</span>
-                    </div>
-                    <span class="bingo-percent" id="bingo-percent-text">0%</span>
-                </div>
-                <div class="progress-track">
-                    <div class="progress-fill" id="bingo-progress-bar" style="width: 0%;"></div>
-                </div>
+            <!-- [서브 2] 리셋 빙고 컨테이너 -->
+            <div id="mission-panel-reset" class="mission-subpanel" style="display: none;"></div>
 
-                <div class="bingo-board-wrapper">
-                    <div class="bingo-board" id="bingo-board">
-                        <img id="bingo-bg-image" class="bingo-bg-image" alt="" style="display: none;">
-                        <div class="bingo-grid" id="bingo-grid"></div>
-                    </div>
-                </div>
-            </section>
+            <!-- [서브 3] 폭탄 빙고 컨테이너 -->
+            <div id="mission-panel-bomb" class="mission-subpanel" style="display: none;"></div>
+
+            <!-- [서브 4] 벽킬딜 컨테이너 -->
+            <div id="mission-panel-wallkill" class="mission-subpanel" style="display: none;"></div>
         </div>
-
-        <!-- [서브 2] 리셋 빙고 컨테이너 -->
-        <div id="mission-panel-reset" class="mission-subpanel" style="display: none;"></div>
-
-        <!-- [서브 3] 폭탄 빙고 컨테이너 -->
-        <div id="mission-panel-bomb" class="mission-subpanel" style="display: none;"></div>
     </main>
 
     <!-- ================= [탭 3] 시참 데이터 조회 화면 ================= -->
@@ -376,7 +429,7 @@
             <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 10px;">
                 디코 닉네임, 후원 미션 내용, 특이사항 등을 자유롭게 기록하세요.
             </p>
-            <textarea id="viewer-memo-input" class="memo-textarea" rows="4" placeholder="예: 디코닉 '수백#1234' / 룰렛 치킨 미션 1회 남음"></textarea>
+            <textarea id="viewer-memo-input" class="memo-textarea" rows="4" placeholder="예: 디코닉 '또롱쓰#1004'"></textarea>
             <div style="display: flex; justify-content: space-between; gap: 8px; margin-top: 12px;">
                 <button class="btn btn-sm" style="color: var(--pubg-red);" onclick="clearViewerMemo()">내용 비우기</button>
                 <div style="display: flex; gap: 8px;">
@@ -465,10 +518,11 @@
     </script>
 
     <!-- 기능별 분리 스크립트 -->
-    <script src="squad.js?v=10"></script>
-    <script src="bingo/bingo.js?v=10"></script>
-    <script src="bingo/reset-bingo.js?v=10"></script>
-    <script src="bingo/bomb-bingo.js?v=10"></script>
+    <script src="squad.js?v=11"></script>
+    <script src="bingo/bingo.js?v=11"></script>
+    <script src="bingo/reset-bingo.js?v=11"></script>
+    <script src="bingo/bomb-bingo.js?v=11"></script>
+    <script src="bingo/wall-kill.js?v=11"></script>
 </body>
 
 </html>

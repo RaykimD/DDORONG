@@ -150,17 +150,31 @@ function switchMainTab(tabName) {
     });
 
     if (tabName === 'mission') {
-        switchMissionSubTab(window.state.activeMissionSubTab);
+        backToMissionHub();
     }
     if (tabName === 'stats') {
         renderStatsView();
     }
 }
 
-function switchMissionSubTab(subName) {
+/* 미션 시트지 첫 선택 화면(4개 박스)으로 복귀 */
+function backToMissionHub() {
+    const hub = document.getElementById('mission-hub-selector');
+    const activeWrap = document.getElementById('mission-active-wrapper');
+    if (hub) hub.style.display = 'block';
+    if (activeWrap) activeWrap.style.display = 'none';
+}
+
+/* 선택한 미션 시트지 열기 */
+function openMissionSheet(subName) {
     window.state.activeMissionSubTab = subName;
 
-    ['bingo', 'reset', 'bomb'].forEach(key => {
+    const hub = document.getElementById('mission-hub-selector');
+    const activeWrap = document.getElementById('mission-active-wrapper');
+    if (hub) hub.style.display = 'none';
+    if (activeWrap) activeWrap.style.display = 'flex';
+
+    ['bingo', 'reset', 'bomb', 'wallkill'].forEach(key => {
         const panel = document.getElementById(`mission-panel-${key}`);
         const btn = document.getElementById(`subtab-btn-${key}`);
         if (panel) panel.style.display = key === subName ? 'flex' : 'none';
@@ -170,6 +184,7 @@ function switchMissionSubTab(subName) {
     if (subName === 'bingo' && typeof renderBingo === 'function') renderBingo();
     if (subName === 'reset' && typeof renderResetBingo === 'function') renderResetBingo();
     if (subName === 'bomb' && typeof renderBombBingo === 'function') renderBombBingo();
+    if (subName === 'wallkill' && typeof renderWallKill === 'function') renderWallKill();
 }
 
 /* ================= 데이터 로드 및 마이그레이션 ================= */

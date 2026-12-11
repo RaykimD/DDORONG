@@ -119,7 +119,6 @@ function renderBombBingo() {
 }
 
 function handleBombCellClick(index) {
-    if (!window.state.isAdmin) return;
 
     const cellNum = index + 1;
     const timeStr = new Date().toLocaleTimeString('ko-KR', {

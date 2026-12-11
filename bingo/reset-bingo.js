@@ -107,7 +107,6 @@ function renderResetBingo() {
 }
 
 function toggleResetBingoCell(idx) {
-    if (!window.state.isAdmin) return;
     resetBingoState.checked[idx] = !resetBingoState.checked[idx];
     saveResetBingo();
     renderResetBingo();
