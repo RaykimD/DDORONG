@@ -592,7 +592,32 @@ function renderRoster() {
     }).join('');
 }
 
-/* [탭 3] 시참 데이터 조회 렌더링 */
+/* 로그 내용에 따라 3가지 색상 클래스 반환 */
+function getLogColorClass(logText) {
+    const text = String(logText || '');
+    if (text.includes('고정 4시간')) {
+        return 'log-fixed';
+    }
+    if (text.includes('충전') || text.includes('신규 등록')) {
+        return 'log-charge';
+    }
+    if (text.includes('차감') || text.includes('소진') || text.includes('플레이 종료')) {
+        return 'log-spend';
+    }
+    return '';
+}
+
+function renderLogItemsHtml(logs) {
+    if (!logs || logs.length === 0) {
+        return `<div class="log-item" style="color:var(--text-muted);">기록이 없습니다.</div>`;
+    }
+    return logs.map(l => {
+        const cls = getLogColorClass(l);
+        return `<div class="log-item ${cls}">${escapeHtml(l)}</div>`;
+    }).join('');
+}
+
+/* [탭 3] 시청자용 시참 데이터 조회 렌더링 (대기 중 배지 제거, 닉네임·남은 시간만 표시) */
 function renderStatsView() {
     const container = document.getElementById('stats-list-container');
     if (!container) return;
@@ -612,20 +637,36 @@ function renderStatsView() {
         const recentLog = (v.logs && v.logs.length > 0) ? v.logs[0] : '기록 없음';
 
         return `
-            <div class="stat-viewer-card" onclick="openDrawer('${v.id}')">
+            <div class="stat-viewer-card" onclick="openStatsDetailModal('${v.id}')">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                    <span style="font-weight:800; font-size:0.95rem;">${escapeHtml(v.name)}</span>
-                    ${getViewerStatusBadge(v)}
+                    <span style="font-weight:800; font-size:0.98rem;">${escapeHtml(v.name)}</span>
+                    <span style="font-size:0.74rem; font-weight:700; color:var(--text-muted);">상세 기록 ›</span>
                 </div>
-                <div class="time-mono" style="font-size:1.25rem; color:var(--rose-point); margin-bottom:6px;" data-live-timer="${v.id}">
+                <div class="time-mono" style="font-size:1.3rem; color:var(--rose-point); margin-bottom:6px;" data-live-timer="${v.id}">
                     ${formatHMS(liveSec)}
                 </div>
-                <div style="font-size:0.75rem; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                <div style="font-size:0.76rem; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                     최근: ${escapeHtml(recentLog)}
                 </div>
             </div>
         `;
     }).join('');
+}
+
+/* 시청자 전용 기록 조회 모달 열기 (편집 UI 없이 닉네임·남은 시간·컬러 로그만 표시) */
+function openStatsDetailModal(id) {
+    const v = window.state.viewers.find(item => item.id === id);
+    if (!v) return;
+
+    const liveSec = getLiveRemaining(v);
+    document.getElementById('stats-modal-name').textContent = v.name;
+
+    const timeEl = document.getElementById('stats-modal-time');
+    timeEl.textContent = formatHMS(liveSec);
+    timeEl.setAttribute('data-live-timer', v.id);
+
+    document.getElementById('stats-modal-logs').innerHTML = renderLogItemsHtml(v.logs);
+    document.getElementById('stats-detail-modal').classList.add('open');
 }
 
 /* ================= 드로어 및 모달 제어 ================= */
@@ -654,9 +695,7 @@ function openDrawer(id) {
     sInput.disabled = !isAdmin;
 
     const logsEl = document.getElementById('drawer-logs');
-    logsEl.innerHTML = (v.logs && v.logs.length > 0)
-        ? v.logs.map(l => `<div class="log-item">${escapeHtml(l)}</div>`).join('')
-        : `<div class="log-item" style="color:var(--text-muted);">기록이 없습니다.</div>`;
+    logsEl.innerHTML = renderLogItemsHtml(v.logs);
 
     document.getElementById('drawer-backdrop').style.display = 'block';
     document.getElementById('detail-drawer').classList.add('open');

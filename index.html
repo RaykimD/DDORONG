@@ -387,6 +387,29 @@
         </div>
     </div>
 
+    <!-- 시청자 전용 시참 데이터 상세 조회 모달 -->
+    <div class="modal" id="stats-detail-modal" onclick="if(event.target===this) closeModal('stats-detail-modal')">
+        <div class="modal-box stats-modal-box">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px;">
+                <div>
+                    <div style="font-size: 0.74rem; font-weight: 800; color: var(--text-muted); margin-bottom: 2px;">시청자 시참 상세 정보</div>
+                    <h3 id="stats-modal-name" style="margin: 0; font-size: 1.2rem; font-weight: 900;">닉네임</h3>
+                </div>
+                <button class="btn btn-sm" onclick="closeModal('stats-detail-modal')">✕ 닫기</button>
+            </div>
+
+            <div class="stats-modal-time-box">
+                <span style="font-size: 0.78rem; font-weight: 700; color: var(--text-secondary);">현재 남은 시간</span>
+                <span id="stats-modal-time" class="time-mono" style="font-size: 1.35rem; color: var(--rose-point);">00:00:00</span>
+            </div>
+
+            <div style="font-size: 0.8rem; font-weight: 800; color: var(--text-secondary); margin: 14px 0 8px;">
+                📝 시간 충전 및 플레이 기록
+            </div>
+            <div class="stats-modal-logs" id="stats-modal-logs"></div>
+        </div>
+    </div>
+
     <!-- Firebase 동기화 모듈 -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -442,10 +465,10 @@
     </script>
 
     <!-- 기능별 분리 스크립트 -->
-    <script src="squad.js?v=9"></script>
-    <script src="bingo/bingo.js?v=9"></script>
-    <script src="bingo/reset-bingo.js?v=9"></script>
-    <script src="bingo/bomb-bingo.js?v=9"></script>
+    <script src="squad.js?v=10"></script>
+    <script src="bingo/bingo.js?v=10"></script>
+    <script src="bingo/reset-bingo.js?v=10"></script>
+    <script src="bingo/bomb-bingo.js?v=10"></script>
 </body>
 
 </html>

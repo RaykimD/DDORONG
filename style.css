@@ -1141,3 +1141,71 @@ table.roster-table {
     .squad-panel { position: static; order: -1; }
     .bomb-layout { grid-template-columns: 1fr; }
 }
+
+/* ================= 시참 데이터 전용 모달 & 로그 색상 분류 ================= */
+.stats-modal-box {
+    max-width: 440px;
+    max-height: 82vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.stats-modal-time-box {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+}
+
+.stats-modal-logs {
+    flex: 1;
+    min-height: 160px;
+    max-height: 360px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-right: 4px;
+}
+
+/* 시간 충전 / 신규 등록 -> 옅은 연두색 계열 */
+.log-item.log-charge {
+    background: rgba(16, 185, 129, 0.11);
+    border-color: rgba(16, 185, 129, 0.28);
+    color: #065f46;
+}
+
+[data-theme="dark"] .log-item.log-charge {
+    background: rgba(16, 185, 129, 0.14);
+    border-color: rgba(16, 185, 129, 0.3);
+    color: #6ee7b7;
+}
+
+/* 시간 소진 / 차감 -> 옅은 주황색 계열 */
+.log-item.log-spend {
+    background: rgba(249, 115, 22, 0.11);
+    border-color: rgba(249, 115, 22, 0.28);
+    color: #9a3412;
+}
+
+[data-theme="dark"] .log-item.log-spend {
+    background: rgba(249, 115, 22, 0.15);
+    border-color: rgba(249, 115, 22, 0.32);
+    color: #fdba74;
+}
+
+/* 4시간 고정 플레이 관련 -> 옅은 빨간색 계열 */
+.log-item.log-fixed {
+    background: rgba(239, 68, 68, 0.11);
+    border-color: rgba(239, 68, 68, 0.28);
+    color: #991b1b;
+}
+
+[data-theme="dark"] .log-item.log-fixed {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.32);
+    color: #fca5a5;
+}
