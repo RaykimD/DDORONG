@@ -18,13 +18,94 @@ window.state = {
 /* ================= [0] 5초 로딩 인트로 제어 ================= */
 let introTimerInterval = null;
 
+/* 단색 하늘색 배경 자동 제거(누끼) + 캐릭터 영역만 타이트하게 잘라 확대 */
+function removeSolidBgAndCrop(imgEl) {
+    if (!imgEl) return;
+
+    const process = () => {
+        try {
+            const w = imgEl.naturalWidth;
+            const h = imgEl.naturalHeight;
+            if (!w || !h) return;
+
+            // 고해상도(7680x4320) 원본을 빠르게 처리하기 위해 적절한 크기로 샘플링
+            const maxDim = 1600;
+            const scale = Math.min(1, maxDim / Math.max(w, h));
+            const cw = Math.round(w * scale);
+            const ch = Math.round(h * scale);
+
+            const canvas = document.createElement('canvas');
+            canvas.width = cw;
+            canvas.height = ch;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(imgEl, 0, 0, cw, ch);
+
+            const imgData = ctx.getImageData(0, 0, cw, ch);
+            const data = imgData.data;
+
+            // 좌측 상단(0,0) 픽셀 색상을 배경 기준색으로 추출
+            const bgR = data[0], bgG = data[1], bgB = data[2];
+            const tolerance = 32;
+
+            let minX = cw, minY = ch, maxX = 0, maxY = 0;
+
+            for (let y = 0; y < ch; y++) {
+                for (let x = 0; x < cw; x++) {
+                    const idx = (y * cw + x) * 4;
+                    const r = data[idx], g = data[idx + 1], b = data[idx + 2], a = data[idx + 3];
+                    if (a === 0) continue;
+
+                    const diff = Math.abs(r - bgR) + Math.abs(g - bgG) + Math.abs(b - bgB);
+                    if (diff < tolerance) {
+                        data[idx + 3] = 0; // 배경 투명화
+                    } else {
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                    }
+                }
+            }
+
+            if (maxX <= minX || maxY <= minY) return;
+
+            ctx.putImageData(imgData, 0, 0);
+
+            // 캐릭터 외곽 여백을 최소한으로 남기고 타이트하게 크롭
+            const pad = 12;
+            const cropX = Math.max(0, minX - pad);
+            const cropY = Math.max(0, minY - pad);
+            const cropW = Math.min(cw - cropX, (maxX - minX) + pad * 2);
+            const cropH = Math.min(ch - cropY, (maxY - minY) + pad * 2);
+
+            const outCanvas = document.createElement('canvas');
+            outCanvas.width = cropW;
+            outCanvas.height = cropH;
+            outCanvas.getContext('2d').drawImage(canvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+
+            imgEl.src = outCanvas.toDataURL('image/png');
+        } catch (e) {
+            console.warn("배경 자동 제거 건너뜀:", e);
+        }
+    };
+
+    if (imgEl.complete && imgEl.naturalWidth > 0) {
+        process();
+    } else {
+        imgEl.addEventListener('load', process, { once: true });
+    }
+}
+
 function startIntroSequence() {
     const overlay = document.getElementById('intro-overlay');
     const fill = document.getElementById('intro-loader-fill');
     const text = document.getElementById('intro-loader-text');
     if (!overlay || !fill || !text) return;
 
-    const durationMs = 5000; // 5초
+    // 인트로 양쪽 캐릭터 자동 누끼 + 여백 크롭 실행
+    document.querySelectorAll('.intro-char-img').forEach(img => removeSolidBgAndCrop(img));
+
+    const durationMs = 5000;
     const startTime = Date.now();
 
     introTimerInterval = setInterval(() => {
