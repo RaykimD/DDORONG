@@ -33,7 +33,6 @@ let resetBingoState = {
 
 let resetBingoTimer = null;
 
-/* 칸 크기와 글자 길이에 따라 자동으로 글씨 크기 계산 */
 function calcDynamicResetFontSize(text, rows, cols) {
     const len = String(text || '').trim().length;
     const maxDim = Math.max(rows || 5, cols || 5);
@@ -49,7 +48,6 @@ function calcDynamicResetFontSize(text, rows, cols) {
     return (baseRem * dimScale).toFixed(2) + 'rem';
 }
 
-/* 5x5 + 숫자 1~25 기본 판으로 초기화하는 공통 헬퍼 */
 function resetBoardToDefault5x5Numbers() {
     resetBingoState.rows = 5;
     resetBingoState.cols = 5;
@@ -84,12 +82,37 @@ function initResetBingo() {
         resetBingoState.logs = [];
     }
 
+    if (typeof window.registerCloudSync === 'function') {
+        window.registerCloudSync('mission_reset', (remote) => {
+            resetBingoState = {
+                ...resetBingoState,
+                ...remote,
+                prices: { ...resetBingoState.prices, ...(remote.prices || {}) }
+            };
+            const rTotal = (resetBingoState.rows || 5) * (resetBingoState.cols || 5);
+            if (!Array.isArray(resetBingoState.letters) || resetBingoState.letters.length !== rTotal) {
+                resetBingoState.letters = createDefaultResetNumbers25();
+            }
+            if (!Array.isArray(resetBingoState.checked) || resetBingoState.checked.length !== rTotal) {
+                resetBingoState.checked = Array(rTotal).fill(false);
+            }
+            if (!Array.isArray(resetBingoState.logs)) {
+                resetBingoState.logs = [];
+            }
+            checkResetBingoAutoSchedule();
+            renderResetBingo();
+        });
+    }
+
     checkResetBingoAutoSchedule();
     renderResetBingo();
 }
 
 function saveResetBingo() {
     localStorage.setItem(RESET_BINGO_STORAGE_KEY, JSON.stringify(resetBingoState));
+    if (typeof window.saveCloudState === 'function') {
+        window.saveCloudState('mission_reset', resetBingoState);
+    }
 }
 
 function checkResetBingoAutoSchedule() {
@@ -376,7 +399,6 @@ function resetAllBingoBoard() {
     renderResetBingo();
 }
 
-/* 기록 초기화 및 재시작 -> 5x5 크기 + 숫자 1~25 기본 세팅으로 완전 초기화 */
 function restartResetBingoFresh() {
     if (!window.state.isAdmin) return;
     if (!confirm('누적 리셋 횟수, 로그, 빙고판을 모두 초기화하고 5×5 (1~25) 기본 세팅으로 새로 시작하시겠습니까?')) return;

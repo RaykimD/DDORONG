@@ -19,12 +19,29 @@ function initBombBingo() {
     if (!Array.isArray(bombState.bombs)) bombState.bombs = [];
     if (!Array.isArray(bombState.logs)) bombState.logs = [];
 
+    if (typeof window.registerCloudSync === 'function') {
+        window.registerCloudSync('mission_bomb', (remote) => {
+            bombState = {
+                ...bombState,
+                ...remote,
+                bombs: Array.isArray(remote.bombs) ? remote.bombs : [],
+                logs: Array.isArray(remote.logs) ? remote.logs : [],
+                clearAt: remote.clearAt ?? null
+            };
+            checkBombAutoResetSchedule();
+            renderBombBingo();
+        });
+    }
+
     checkBombAutoResetSchedule();
     renderBombBingo();
 }
 
 function saveBombBingo() {
     localStorage.setItem(BOMB_BINGO_STORAGE_KEY, JSON.stringify(bombState));
+    if (typeof window.saveCloudState === 'function') {
+        window.saveCloudState('mission_bomb', bombState);
+    }
 }
 
 /* 1분 경과 시 자동 전체 초기화 체크 */

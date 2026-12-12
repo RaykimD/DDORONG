@@ -51,6 +51,17 @@ function initBingo() {
         bingoState.cells = createDefaultBingoCells25();
     }
 
+    if (typeof window.registerCloudSync === 'function') {
+        window.registerCloudSync('mission_bingo', (remote) => {
+            bingoState = { ...bingoState, ...remote };
+            if (!Array.isArray(bingoState.cells)) {
+                bingoState.cells = createDefaultBingoCells25();
+            }
+            populateBingoSizeSelects();
+            renderBingo();
+        });
+    }
+
     populateBingoSizeSelects();
     renderBingo();
 }
@@ -79,6 +90,10 @@ function saveBingoState() {
             const lightState = { ...bingoState, imageDataUrl: null };
             localStorage.setItem(BINGO_STORAGE_KEY, JSON.stringify(lightState));
         } catch (err) {}
+    }
+
+    if (typeof window.saveCloudState === 'function') {
+        window.saveCloudState('mission_bingo', bingoState);
     }
 }
 
@@ -274,7 +289,6 @@ function triggerBingoClearCelebration() {
         setTimeout(() => piece.remove(), (duration + delay) * 1000 + 100);
     }
 
-    // 100% 완성 축하 연출 후 5x5 + 숫자 1~25 기본 판으로 자동 초기화
     if (bingoClearResetTimer) clearTimeout(bingoClearResetTimer);
     bingoClearResetTimer = setTimeout(() => {
         applyDefaultBingo5x5();

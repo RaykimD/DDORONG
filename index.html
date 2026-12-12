@@ -479,66 +479,84 @@
         </div>
     </div>
 
-    <!-- Firebase 동기화 모듈 -->
+    <!-- Firebase Realtime Database 실시간 동기화 모듈 -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
         const firebaseConfig = {
-            apiKey: "",
-            authDomain: "",
-            projectId: "",
-            storageBucket: "",
-            messagingSenderId: "",
-            appId: ""
+            apiKey: "AIzaSyDOHlgemmK4XMxzwu4OaJfMHy2UFE9pYG0",
+            authDomain: "ddorong-hub.firebaseapp.com",
+            databaseURL: "https://ddorong-hub-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "ddorong-hub",
+            storageBucket: "ddorong-hub.firebasestorage.app",
+            messagingSenderId: "602071685722",
+            appId: "1:602071685722:web:1565eaa7c340ba4caf1663",
+            measurementId: "G-BRT7H383DR"
         };
 
-        let docRef = null;
-        let isRemoteUpdate = false;
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
 
-        if (firebaseConfig.apiKey && firebaseConfig.projectId) {
-            try {
-                const app = initializeApp(firebaseConfig);
-                const db = getFirestore(app);
-                docRef = doc(db, "ttorong_squad", "live_state_v3");
+        window.isRemoteSyncing = false;
+        const remoteApplyHandlers = {};
 
-                document.getElementById('sync-dot').classList.remove('local');
-                document.getElementById('sync-label').textContent = '실시간 클라우드 동기화 연결됨';
-
-                onSnapshot(docRef, (snapshot) => {
-                    if (snapshot.exists()) {
-                        const data = snapshot.data();
-                        if (Array.isArray(data.viewers)) {
-                            isRemoteUpdate = true;
-                            window.state.viewers = data.viewers;
-                            window.renderAll();
-                            isRemoteUpdate = false;
-                        }
-                    }
-                });
-            } catch (err) {
-                console.error("Firebase 연결 오류:", err);
-            }
-        }
-
-        window.pushToCloud = async function (viewersData) {
-            localStorage.setItem('ttorong_squad_v3', JSON.stringify(viewersData));
-            if (docRef && !isRemoteUpdate) {
+        /* 모든 탭(시참 명단 + 빙고 4종)의 실시간 수신기 등록 */
+        window.registerCloudSync = function (key, applyFn) {
+            remoteApplyHandlers[key] = applyFn;
+            const dataRef = ref(db, `ttorong_hub/${key}`);
+            onValue(dataRef, (snapshot) => {
+                if (!snapshot.exists()) return;
+                window.isRemoteSyncing = true;
                 try {
-                    await setDoc(docRef, { viewers: viewersData, updatedAt: Date.now() });
-                } catch (err) {
-                    console.error("클라우드 저장 실패:", err);
+                    applyFn(snapshot.val());
+                } finally {
+                    window.isRemoteSyncing = false;
                 }
+            });
+        };
+
+        /* 클라우드로 상태 전송 (수신 중 루프 방지) */
+        window.saveCloudState = function (key, payload) {
+            if (window.isRemoteSyncing) return;
+            set(ref(db, `ttorong_hub/${key}`), payload).catch((err) => {
+                console.error(`[${key}] 클라우드 저장 실패:`, err);
+            });
+        };
+
+        /* 연결 상태 표시등 업데이트 */
+        onValue(ref(db, ".info/connected"), (snap) => {
+            const dot = document.getElementById('sync-dot');
+            const label = document.getElementById('sync-label');
+            if (!dot || !label) return;
+            if (snap.val() === true) {
+                dot.classList.remove('local');
+                label.textContent = '실시간 클라우드 동기화 연결됨';
+            } else {
+                dot.classList.add('local');
+                label.textContent = '클라우드 재연결 중...';
             }
+        });
+
+        /* 시참 명단 실시간 동기화 */
+        window.registerCloudSync('squad_viewers', (remoteList) => {
+            window.state.viewers = Array.isArray(remoteList) ? remoteList : [];
+            if (typeof window.renderAll === 'function') window.renderAll();
+        });
+
+        window.pushToCloud = function (viewersData) {
+            localStorage.setItem('ttorong_squad_v3', JSON.stringify(viewersData));
+            window.saveCloudState('squad_viewers', viewersData);
         };
     </script>
 
     <!-- 기능별 분리 스크립트 -->
-    <script src="squad.js?v=13"></script>
-    <script src="bingo/bingo.js?v=13"></script>
-    <script src="bingo/reset-bingo.js?v=13"></script>
-    <script src="bingo/bomb-bingo.js?v=13"></script>
-    <script src="bingo/wall-kill.js?v=13"></script>
+    <script src="squad.js?v=14"></script>
+    <script src="bingo/bingo.js?v=14"></script>
+    <script src="bingo/reset-bingo.js?v=14"></script>
+    <script src="bingo/bomb-bingo.js?v=14"></script>
+    <script src="bingo/wall-kill.js?v=14"></script>
+
 </body>
 
 </html>

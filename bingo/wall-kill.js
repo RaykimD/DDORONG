@@ -63,11 +63,32 @@ function initWallKill() {
     if (!Array.isArray(wallKillState.rouletteLogs)) {
         wallKillState.rouletteLogs = [];
     }
+
+    if (typeof window.registerCloudSync === 'function') {
+        window.registerCloudSync('mission_wallkill', (remote) => {
+            const def = createDefaultWallKillState();
+            wallKillState = {
+                ...def,
+                ...remote,
+                settings: {
+                    ...def.settings,
+                    ...(remote.settings || {})
+                },
+                rounds: remote.rounds || {},
+                rouletteLogs: Array.isArray(remote.rouletteLogs) ? remote.rouletteLogs : []
+            };
+            renderWallKill();
+        });
+    }
+
     renderWallKill();
 }
 
 function saveWallKill() {
     localStorage.setItem(WALL_KILL_STORAGE_KEY, JSON.stringify(wallKillState));
+    if (typeof window.saveCloudState === 'function') {
+        window.saveCloudState('mission_wallkill', wallKillState);
+    }
 }
 
 /* 룰렛 1회 추첨 */
@@ -122,7 +143,6 @@ async function triggerWallKillRoulette(balloonCount) {
     const chipList = [];
 
     if (spins === 1) {
-        // 1회 단일 추첨
         const slice = pickedSlices[0];
         runningSum = slice.pts;
         animateWheelToSlice(slice, 5, 1450);
@@ -135,7 +155,6 @@ async function triggerWallKillRoulette(balloonCount) {
             chipsContainer.innerHTML = `<span class="wk-spin-chip ${chipCls}">${signChar}${slice.pts}점</span>`;
         }
     } else {
-        // 11회 연속 순차 추첨: 매 회차 회전 후 결과 칩 누적 표시
         for (let i = 0; i < spins; i++) {
             const slice = pickedSlices[i];
             animateWheelToSlice(slice, 2, 260);
@@ -600,7 +619,7 @@ function renderWallKill() {
                             <td style="text-align:left; padding:6px 9px; line-height:1.85; font-weight:800; font-size:0.76rem;">
                                 목표: ${isAdmin ? `<input type="number" class="wk-input" style="width:68px;" value="${target}" oninput="updateWkSettingNum('target', null, this.value)">` : `${target.toLocaleString()}`}<br>
                                 배틀: ${isAdmin ? `<input type="number" class="wk-input" style="width:46px;" value="${winBig}" oninput="updateWkSettingNum('winBig', null, this.value)">` : winBig}
-                                 미니: ${isAdmin ? `<input type="number" class="wk-input" style="width:46px;" value="${winSmall}" oninput="updateWkSettingNum('winSmall', null, this.value)">` : winSmall}
+                                 미니: ${isAdmin ? `<input type="number" class="wk-input" style="width:46px;" value="${winSmall}" oninput="updateWkSettingNum('winSmall', null, this.value)">` : winSmall}
                             </td>
                         </tr>
                     </table>
