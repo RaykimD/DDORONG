@@ -25,6 +25,7 @@ const WK_ROULETTE_SLICES = [
 
 let wkWheelRotation = 0;
 let wkIsSpinning = false;
+let wkLastSpinChipsHtml = '';
 
 function createDefaultWallKillState() {
     return {
@@ -80,82 +81,119 @@ function spinSingleWkRoulette() {
     return WK_ROULETTE_SLICES[0];
 }
 
-/* 후원 API 룰렛 실행 + 좌측 원형 룰렛판 회전 연출 */
-function triggerWallKillRoulette(balloonCount) {
+/* 단일 회전 애니메이션 헬퍼 */
+function animateWheelToSlice(slice, extraTurns, durationMs) {
+    const sliceCenterDeg = (slice.startDeg + slice.endDeg) / 2;
+    const currentMod = ((wkWheelRotation % 360) + 360) % 360;
+    const targetMod = (360 - sliceCenterDeg) % 360;
+    const deltaDeg = ((targetMod - currentMod) + 360) % 360;
+    wkWheelRotation += (360 * extraTurns) + deltaDeg;
+
+    const discEl = document.getElementById('wk-wheel-disc');
+    if (discEl) {
+        discEl.style.transition = `transform ${durationMs}ms cubic-bezier(0.15, 0.85, 0.25, 1)`;
+        discEl.style.transform = `rotate(${wkWheelRotation}deg)`;
+    }
+}
+
+/* 후원 API 룰렛 실행 (1회 vs 11연속 순차 연출) */
+async function triggerWallKillRoulette(balloonCount) {
     if (!window.state.isAdmin) return alert('관리자 로그인 후 룰렛을 실행할 수 있습니다.');
     if (wkIsSpinning) return;
 
     const isPlus = (balloonCount === 45 || balloonCount === 450);
     const spins = (balloonCount === 450 || balloonCount === 460) ? 11 : 1;
+    const signChar = isPlus ? '+' : '-';
+    const chipCls = isPlus ? 'plus' : 'minus';
 
     const pickedSlices = [];
-    let deltaSum = 0;
     for (let i = 0; i < spins; i++) {
-        const slice = spinSingleWkRoulette();
-        pickedSlices.push(slice);
-        deltaSum += slice.pts;
+        pickedSlices.push(spinSingleWkRoulette());
     }
-
-    const lastSlice = pickedSlices[pickedSlices.length - 1];
-    const sliceCenterDeg = (lastSlice.startDeg + lastSlice.endDeg) / 2;
-
-    // 12시 포인터(0도)에 당첨 조각이 멈추도록 목표 각도 계산
-    const currentMod = ((wkWheelRotation % 360) + 360) % 360;
-    const targetMod = (360 - sliceCenterDeg) % 360;
-    const deltaDeg = ((targetMod - currentMod) + 360) % 360;
-    const extraTurns = spins > 1 ? 360 * 7 : 360 * 5;
-    wkWheelRotation += extraTurns + deltaDeg;
 
     wkIsSpinning = true;
     document.querySelectorAll('.wk-roul-btn').forEach(btn => btn.disabled = true);
 
-    const discEl = document.getElementById('wk-wheel-disc');
     const statusEl = document.getElementById('wk-wheel-status');
-    if (discEl) {
-        discEl.style.transition = spins > 1
-            ? 'transform 2.1s cubic-bezier(0.12, 0.88, 0.2, 1)'
-            : 'transform 1.55s cubic-bezier(0.15, 0.85, 0.25, 1)';
-        discEl.style.transform = `rotate(${wkWheelRotation}deg)`;
-    }
-    if (statusEl) {
-        statusEl.textContent = spins > 1 ? `🔥 ${balloonCount}개 11연속 추첨 중...` : `🎰 ${balloonCount}개 룰렛 회전 중...`;
-    }
+    const chipsContainer = document.getElementById('wk-spin-chips');
+    if (chipsContainer) chipsContainer.innerHTML = '';
 
-    const animMs = spins > 1 ? 2150 : 1600;
-    setTimeout(() => {
-        wkIsSpinning = false;
-        const signedDelta = isPlus ? deltaSum : -deltaSum;
-        const prevTarget = Number(wallKillState.settings.target || 10000);
-        const nextTarget = Math.max(0, prevTarget + signedDelta);
-        wallKillState.settings.target = nextTarget;
+    let runningSum = 0;
+    const chipList = [];
 
-        const d = new Date();
-        const timeStr = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
-        const signStr = isPlus ? `+${deltaSum}점` : `-${deltaSum}점`;
-
-        wallKillState.rouletteLogs.unshift({
-            type: isPlus ? 'plus' : 'minus',
-            line1: `[${timeStr}] 🎈${balloonCount}개 (${spins}회) → ${signStr}`,
-            line2: `목표: ${prevTarget.toLocaleString()} → ${nextTarget.toLocaleString()}`
-        });
-        if (wallKillState.rouletteLogs.length > 80) {
-            wallKillState.rouletteLogs.length = 80;
+    if (spins === 1) {
+        // 1회 단일 추첨
+        const slice = pickedSlices[0];
+        runningSum = slice.pts;
+        animateWheelToSlice(slice, 5, 1450);
+        if (statusEl) {
+            statusEl.textContent = `🎰 ${balloonCount}개 룰렛 회전 중...`;
         }
-
-        saveWallKill();
-        renderWallKill();
-
-        const afterStatus = document.getElementById('wk-wheel-status');
-        if (afterStatus) {
-            afterStatus.innerHTML = `당첨: <span style="color:${isPlus ? '#e11d48' : '#16a34a'};">${signStr}</span> 적용 완료!`;
+        await new Promise(r => setTimeout(r, 1500));
+        chipList.push(`${signChar}${slice.pts}`);
+        if (chipsContainer) {
+            chipsContainer.innerHTML = `<span class="wk-spin-chip ${chipCls}">${signChar}${slice.pts}점</span>`;
         }
-    }, animMs);
+    } else {
+        // 11회 연속 순차 추첨: 매 회차 회전 후 결과 칩 누적 표시
+        for (let i = 0; i < spins; i++) {
+            const slice = pickedSlices[i];
+            animateWheelToSlice(slice, 2, 260);
+            if (statusEl) {
+                statusEl.textContent = `🎰 [${i + 1}/${spins}회] 회전 중... (누적 ${signChar}${runningSum}점)`;
+            }
+            await new Promise(r => setTimeout(r, 280));
+
+            runningSum += slice.pts;
+            const chipLabel = `${signChar}${slice.pts}`;
+            chipList.push(chipLabel);
+
+            if (chipsContainer) {
+                chipsContainer.insertAdjacentHTML('beforeend', `<span class="wk-spin-chip ${chipCls}">${chipLabel}</span>`);
+            }
+            if (statusEl) {
+                statusEl.innerHTML = `[${i + 1}/${spins}회] <b>${chipLabel}점</b> → 누적 <span style="color:${isPlus ? '#e11d48' : '#16a34a'};">${signChar}${runningSum}점</span>`;
+            }
+            await new Promise(r => setTimeout(r, 110));
+        }
+    }
+
+    wkIsSpinning = false;
+    wkLastSpinChipsHtml = chipList.map(c => `<span class="wk-spin-chip ${chipCls}">${c}</span>`).join('');
+
+    const signedDelta = isPlus ? runningSum : -runningSum;
+    const prevTarget = Number(wallKillState.settings.target || 10000);
+    const nextTarget = Math.max(0, prevTarget + signedDelta);
+    wallKillState.settings.target = nextTarget;
+
+    const d = new Date();
+    const timeStr = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+    const signStr = `${signChar}${runningSum}점`;
+
+    wallKillState.rouletteLogs.unshift({
+        type: chipCls,
+        line1: `[${timeStr}] 🎈${balloonCount}개 (${spins}회) → ${signStr}`,
+        detail: spins > 1 ? chipList.join(', ') : '',
+        line2: `목표: ${prevTarget.toLocaleString()} → ${nextTarget.toLocaleString()}`
+    });
+    if (wallKillState.rouletteLogs.length > 80) {
+        wallKillState.rouletteLogs.length = 80;
+    }
+
+    saveWallKill();
+    renderWallKill();
+
+    const afterStatus = document.getElementById('wk-wheel-status');
+    if (afterStatus) {
+        afterStatus.innerHTML = `최종 합계: <span style="color:${isPlus ? '#e11d48' : '#16a34a'};">${signStr}</span> 적용 완료!`;
+    }
 }
 
 function clearWallKillRouletteLogs() {
     if (!window.state.isAdmin) return;
     if (!confirm('룰렛 기록 로그를 비우시겠습니까?')) return;
     wallKillState.rouletteLogs = [];
+    wkLastSpinChipsHtml = '';
     saveWallKill();
     renderWallKill();
 }
@@ -390,6 +428,7 @@ function resetWallKillSheet() {
     if (!confirm('벽킬딜 시트지와 룰렛 기록을 모두 초기화하시겠습니까?')) return;
     wallKillState = createDefaultWallKillState();
     wkWheelRotation = 0;
+    wkLastSpinChipsHtml = '';
     saveWallKill();
     renderWallKill();
 }
@@ -405,7 +444,6 @@ function renderWallKill() {
     const rawPct = stats.target > 0 ? Math.min(100, Math.max(0, (stats.grandTotal / stats.target) * 100)) : 100;
     const pctText = (rawPct % 1 === 0 ? rawPct : rawPct.toFixed(1)) + '%';
 
-    // 원형 룰렛 각 조각 라벨 위치 계산
     const wheelLabelsHtml = WK_ROULETTE_SLICES.map(sl => {
         const midDeg = (sl.startDeg + sl.endDeg) / 2;
         const cssAngle = midDeg - 90;
@@ -416,7 +454,6 @@ function renderWallKill() {
         `;
     }).join('');
 
-    // 라운드 행 HTML 생성 (콤팩트 컬럼 비율)
     let rowsHtml = '';
     for (let r = 1; r <= wallKillState.rowCount; r++) {
         const rd = wallKillState.rounds[`r${r}`] || {
@@ -450,14 +487,15 @@ function renderWallKill() {
         `;
     }
 
-    // 우측 룰렛 로그 (2줄 포맷, + 연빨강 / - 연연두, 구버전 로그 호환)
     const logsHtml = wallKillState.rouletteLogs.length > 0
         ? wallKillState.rouletteLogs.map(l => {
             const line1 = l.line1 || (l.text ? l.text.split('|')[0].trim() : '');
             const line2 = l.line2 || (l.text && l.text.includes('|') ? l.text.split('|')[1].trim() : '');
+            const detail = l.detail || '';
             return `
                 <div class="wk-log-item ${l.type}">
                     <span class="wk-log-line1">${escapeHtml(line1)}</span>
+                    ${detail ? `<span class="wk-log-detail-chips">[${escapeHtml(detail)}]</span>` : ''}
                     ${line2 ? `<span class="wk-log-line2">${escapeHtml(line2)}</span>` : ''}
                 </div>
             `;
@@ -515,6 +553,7 @@ function renderWallKill() {
                         </div>
                         <div class="wk-wheel-center-cap">SPIN</div>
                     </div>
+                    <div class="wk-spin-chips" id="wk-spin-chips">${wkLastSpinChipsHtml}</div>
                     <div class="wk-wheel-result-banner" id="wk-wheel-status">
                         룰렛 버튼 클릭 시 회전합니다
                     </div>

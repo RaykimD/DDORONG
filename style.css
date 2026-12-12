@@ -2432,3 +2432,47 @@ table.roster-table {
         width: 100%;
     }
 }
+
+/* 11연속 룰렛 실시간 칩 & 로그 상세 내역 */
+.wk-spin-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+    min-height: 22px;
+}
+
+.wk-spin-chip {
+    font-size: 0.68rem;
+    font-weight: 900;
+    padding: 2px 6px;
+    border-radius: 5px;
+    animation: popChip 0.18s ease-out;
+}
+
+.wk-spin-chip.plus {
+    background: #ffe4e6;
+    color: #be123c;
+    border: 1px solid #fda4af;
+}
+
+.wk-spin-chip.minus {
+    background: #dcfce7;
+    color: #15803d;
+    border: 1px solid #86efac;
+}
+
+.wk-log-detail-chips {
+    display: block;
+    font-size: 0.67rem;
+    opacity: 0.85;
+    margin-top: 2px;
+    word-break: keep-all;
+    line-height: 1.3;
+}
+
+@keyframes popChip {
+    from { transform: scale(0.6); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
