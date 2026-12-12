@@ -1,7 +1,7 @@
-const RESET_BINGO_STORAGE_KEY = 'ttorong_reset_bingo_v4';
+const RESET_BINGO_STORAGE_KEY = 'ttorong_reset_bingo_v5';
 
-// 알파벳 26자를 25칸에 모두 담기 위해 U/V를 한 칸으로 통합 + Z 포함
-const RESET_ALPHABETS = [
+// 5x5 알파벳 순 기본 배치 (U/V 통합 + Z 포함)
+const RESET_ALPHABETS_25 = [
     'A', 'B', 'C', 'D', 'E',
     'F', 'G', 'H', 'I', 'J',
     'K', 'L', 'M', 'N', 'O',
@@ -10,7 +10,10 @@ const RESET_ALPHABETS = [
 ];
 
 let resetBingoState = {
-    letters: [...RESET_ALPHABETS],
+    rows: 5,
+    cols: 5,
+    isPlaying: false, // false: 칸 편집/세팅 모드, true: 빙고 진행 모드
+    letters: [...RESET_ALPHABETS_25],
     checked: Array(25).fill(false),
     accentColor: '#d64566',
     cellResetCount: 0,
@@ -40,10 +43,14 @@ function initResetBingo() {
         } catch (e) {}
     }
 
-    resetBingoState.letters = [...RESET_ALPHABETS];
-
-    if (!Array.isArray(resetBingoState.checked) || resetBingoState.checked.length !== 25) {
-        resetBingoState.checked = Array(25).fill(false);
+    const total = (resetBingoState.rows || 5) * (resetBingoState.cols || 5);
+    if (!Array.isArray(resetBingoState.letters) || resetBingoState.letters.length !== total) {
+        resetBingoState.letters = total === 25
+            ? [...RESET_ALPHABETS_25]
+            : Array.from({ length: total }, (_, i) => String(i + 1));
+    }
+    if (!Array.isArray(resetBingoState.checked) || resetBingoState.checked.length !== total) {
+        resetBingoState.checked = Array(total).fill(false);
     }
     if (!Array.isArray(resetBingoState.logs)) {
         resetBingoState.logs = [];
@@ -57,7 +64,7 @@ function saveResetBingo() {
     localStorage.setItem(RESET_BINGO_STORAGE_KEY, JSON.stringify(resetBingoState));
 }
 
-/* 1분 경과 시 25칸 빙고판 자동 초기화 스케줄 체크 */
+/* 1분 경과 시 빙고판 자동 초기화 스케줄 체크 */
 function checkResetBingoAutoSchedule() {
     if (resetBingoTimer) {
         clearInterval(resetBingoTimer);
@@ -65,8 +72,9 @@ function checkResetBingoAutoSchedule() {
     }
     if (!resetBingoState.clearAt) return;
 
+    const total = resetBingoState.rows * resetBingoState.cols;
     if (Date.now() >= resetBingoState.clearAt) {
-        resetBingoState.checked = Array(25).fill(false);
+        resetBingoState.checked = Array(total).fill(false);
         resetBingoState.clearAt = null;
         saveResetBingo();
         renderResetBingo();
@@ -81,7 +89,7 @@ function checkResetBingoAutoSchedule() {
         if (remainSec <= 0) {
             clearInterval(resetBingoTimer);
             resetBingoTimer = null;
-            resetBingoState.checked = Array(25).fill(false);
+            resetBingoState.checked = Array(total).fill(false);
             resetBingoState.clearAt = null;
             addResetBingoLog('reset', '1분 경과 자동 판 초기화 완료');
             saveResetBingo();
@@ -102,7 +110,121 @@ function addResetBingoLog(type, message) {
     }
 }
 
-/* 팔레트 색상 변경 (뒤집힌 빙고판 칸 + 좌측 누적 리셋 숫자 동시 적용) */
+/* 가로×세로 크기 변경 */
+function resizeResetBingoGrid(dim, val) {
+    if (!window.state.isAdmin) return;
+    const nextVal = Math.min(10, Math.max(2, parseInt(val) || 5));
+    if (dim === 'cols') resetBingoState.cols = nextVal;
+    if (dim === 'rows') resetBingoState.rows = nextVal;
+
+    const total = resetBingoState.rows * resetBingoState.cols;
+    resetBingoState.isPlaying = false;
+    resetBingoState.clearAt = null;
+    checkResetBingoAutoSchedule();
+
+    resetBingoState.letters = total === 25
+        ? [...RESET_ALPHABETS_25]
+        : Array.from({ length: total }, (_, idx) => String(idx + 1));
+    resetBingoState.checked = Array(total).fill(false);
+
+    saveResetBingo();
+    renderResetBingo();
+}
+
+/* 채우기 1: 숫자 랜덤 (1~100) */
+function fillResetBingoRandomNumbers() {
+    if (!window.state.isAdmin) return;
+    const total = resetBingoState.rows * resetBingoState.cols;
+    const pool = Array.from({ length: 100 }, (_, i) => i + 1);
+    for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    resetBingoState.letters = Array.from({ length: total }, (_, idx) => String(pool[idx]));
+    resetBingoState.checked = Array(total).fill(false);
+    saveResetBingo();
+    renderResetBingo();
+}
+
+/* 채우기 2: 숫자 순서대로 (1~) */
+function fillResetBingoSequentialNumbers() {
+    if (!window.state.isAdmin) return;
+    const total = resetBingoState.rows * resetBingoState.cols;
+    resetBingoState.letters = Array.from({ length: total }, (_, idx) => String(idx + 1));
+    resetBingoState.checked = Array(total).fill(false);
+    saveResetBingo();
+    renderResetBingo();
+}
+
+/* 채우기 3: 알파벳 순 (5x5일 땐 A~Z(U/V), 그 외 크기는 A, B, C...) */
+function fillResetBingoSequentialLetters() {
+    if (!window.state.isAdmin) return;
+    const total = resetBingoState.rows * resetBingoState.cols;
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+    if (total === 25) {
+        resetBingoState.letters = [...RESET_ALPHABETS_25];
+    } else {
+        resetBingoState.letters = Array.from({ length: total }, (_, idx) => alphabet[idx % alphabet.length]);
+    }
+    resetBingoState.checked = Array(total).fill(false);
+    saveResetBingo();
+    renderResetBingo();
+}
+
+/* 채우기 4: 알파벳 랜덤 */
+function fillResetBingoRandomLetters() {
+    if (!window.state.isAdmin) return;
+    const total = resetBingoState.rows * resetBingoState.cols;
+    const basePool = total === 25 ? [...RESET_ALPHABETS_25] : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+    let pool = [];
+    while (pool.length < total) {
+        const copy = [...basePool];
+        for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        pool = pool.concat(copy);
+    }
+    resetBingoState.letters = pool.slice(0, total);
+    resetBingoState.checked = Array(total).fill(false);
+    saveResetBingo();
+    renderResetBingo();
+}
+
+/* 채우기 5: 커스텀 (직접 작성 모드 진입 및 칸 비우기) */
+function clearResetBingoForCustom() {
+    if (!window.state.isAdmin) return;
+    const total = resetBingoState.rows * resetBingoState.cols;
+    resetBingoState.isPlaying = false;
+    resetBingoState.letters = Array(total).fill('');
+    resetBingoState.checked = Array(total).fill(false);
+    saveResetBingo();
+    renderResetBingo();
+}
+
+/* 커스텀 칸 내용 실시간 수정 */
+function updateResetBingoCellText(idx, value) {
+    if (!window.state.isAdmin) return;
+    resetBingoState.letters[idx] = value;
+    saveResetBingo();
+}
+
+/* ▶ 빙고 시작 <-> ✏️ 칸 편집하기 전환 */
+function toggleResetBingoPlayMode() {
+    if (!window.state.isAdmin) return;
+    if (!resetBingoState.isPlaying) {
+        resetBingoState.letters.forEach((txt, idx) => {
+            if (!String(txt || '').trim()) {
+                resetBingoState.letters[idx] = String(idx + 1);
+            }
+        });
+    }
+    resetBingoState.isPlaying = !resetBingoState.isPlaying;
+    saveResetBingo();
+    renderResetBingo();
+}
+
+/* 팔레트 색상 변경 */
 function setResetBingoAccentColor(hexColor) {
     if (!window.state.isAdmin) return;
     resetBingoState.accentColor = hexColor;
@@ -146,9 +268,11 @@ function triggerResetBingoClearCelebration() {
     }
 }
 
-/* 칸 뒤집기 (시청자도 함께 클릭 가능 / 이미 열린 칸을 다시 닫으면 1개 리셋으로 집계) */
+/* 칸 뒤집기 */
 function toggleResetBingoCell(idx) {
-    const letter = resetBingoState.letters[idx];
+    if (window.state.isAdmin && !resetBingoState.isPlaying) return;
+
+    const label = resetBingoState.letters[idx] || String(idx + 1);
     const wasChecked = resetBingoState.checked[idx];
     const wasAllChecked = resetBingoState.checked.every(Boolean);
 
@@ -156,10 +280,10 @@ function toggleResetBingoCell(idx) {
     const isNowAllChecked = resetBingoState.checked.every(Boolean);
 
     if (!wasChecked) {
-        addResetBingoLog('open', `[${letter}] 칸 뒤집기 (오픈)`);
+        addResetBingoLog('open', `[${label}] 칸 뒤집기 (오픈)`);
     } else {
         resetBingoState.cellResetCount += 1;
-        addResetBingoLog('reset', `[${letter}] 1개 리셋 적용`);
+        addResetBingoLog('reset', `[${label}] 1개 리셋 적용`);
     }
 
     if (!wasAllChecked && isNowAllChecked) {
@@ -178,12 +302,15 @@ function toggleResetBingoCell(idx) {
     renderResetBingo();
 }
 
-/* 가로 1줄 리셋 (관리자 전용) */
+/* 가로 1줄 리셋 */
 function resetBingoRow(rowIdx) {
     if (!window.state.isAdmin) return alert('관리자 로그인 후 줄 리셋을 실행할 수 있습니다.');
+    if (!resetBingoState.isPlaying) return alert('먼저 [▶ 빙고 시작] 버튼을 눌러 진행 모드로 전환해주세요.');
+
     let clearedAny = false;
-    for (let c = 0; c < 5; c++) {
-        const idx = rowIdx * 5 + c;
+    const cols = resetBingoState.cols;
+    for (let c = 0; c < cols; c++) {
+        const idx = rowIdx * cols + c;
         if (resetBingoState.checked[idx]) {
             resetBingoState.checked[idx] = false;
             clearedAny = true;
@@ -199,12 +326,16 @@ function resetBingoRow(rowIdx) {
     renderResetBingo();
 }
 
-/* 세로 1줄 리셋 (관리자 전용) */
+/* 세로 1줄 리셋 */
 function resetBingoCol(colIdx) {
     if (!window.state.isAdmin) return alert('관리자 로그인 후 줄 리셋을 실행할 수 있습니다.');
+    if (!resetBingoState.isPlaying) return alert('먼저 [▶ 빙고 시작] 버튼을 눌러 진행 모드로 전환해주세요.');
+
     let clearedAny = false;
-    for (let r = 0; r < 5; r++) {
-        const idx = r * 5 + colIdx;
+    const rows = resetBingoState.rows;
+    const cols = resetBingoState.cols;
+    for (let r = 0; r < rows; r++) {
+        const idx = r * cols + colIdx;
         if (resetBingoState.checked[idx]) {
             resetBingoState.checked[idx] = false;
             clearedAny = true;
@@ -220,12 +351,13 @@ function resetBingoCol(colIdx) {
     renderResetBingo();
 }
 
-/* 전체 리셋 (진행 중 후원 미션으로 전체 빙고판을 덮을 때 - 누적 횟수 증가) */
+/* 전체 리셋 (진행 중 후원 미션으로 전체 빙고판을 덮을 때) */
 function resetAllBingoBoard() {
     if (!window.state.isAdmin) return alert('관리자 로그인 후 전체 리셋을 실행할 수 있습니다.');
     if (!confirm('전체 리셋 후원을 적용해 빙고판을 모두 덮으시겠습니까?')) return;
 
-    resetBingoState.checked = Array(25).fill(false);
+    const total = resetBingoState.rows * resetBingoState.cols;
+    resetBingoState.checked = Array(total).fill(false);
     resetBingoState.allResetCount += 1;
     resetBingoState.clearAt = null;
     checkResetBingoAutoSchedule();
@@ -239,7 +371,8 @@ function restartResetBingoFresh() {
     if (!window.state.isAdmin) return;
     if (!confirm('누적 리셋 횟수, 로그, 빙고판을 모두 초기화하고 새로 시작하시겠습니까?')) return;
 
-    resetBingoState.checked = Array(25).fill(false);
+    const total = resetBingoState.rows * resetBingoState.cols;
+    resetBingoState.checked = Array(total).fill(false);
     resetBingoState.cellResetCount = 0;
     resetBingoState.lineResetCount = 0;
     resetBingoState.allResetCount = 0;
@@ -262,45 +395,78 @@ function renderResetBingo() {
     if (!container) return;
 
     const isAdmin = window.state.isAdmin;
+    const rows = resetBingoState.rows || 5;
+    const cols = resetBingoState.cols || 5;
+    const total = rows * cols;
     const checkedCount = resetBingoState.checked.filter(Boolean).length;
-    const percent = Math.round((checkedCount / 25) * 100);
+    const percent = total > 0 ? Math.round((checkedCount / total) * 100) : 0;
     const totalResets = (resetBingoState.cellResetCount || 0) + (resetBingoState.lineResetCount || 0) + (resetBingoState.allResetCount || 0);
     const accent = resetBingoState.accentColor || '#d64566';
+    const canEdit = isAdmin && !resetBingoState.isPlaying;
+
+    const maxDim = Math.max(rows, cols);
+    const baseFontSize = maxDim >= 8 ? '0.82rem' : maxDim >= 6 ? '1.05rem' : '1.3rem';
 
     let gridHtml = `<div class="reset-corner-badge">줄 리셋</div>`;
-    for (let c = 0; c < 5; c++) {
+    for (let c = 0; c < cols; c++) {
         gridHtml += `
-            <button class="reset-line-btn ${isAdmin ? '' : 'readonly'}" onclick="resetBingoCol(${c})" title="세로 ${c + 1}열 리셋">
+            <button class="reset-line-btn ${isAdmin && resetBingoState.isPlaying ? '' : 'readonly'}" onclick="resetBingoCol(${c})" title="세로 ${c + 1}열 리셋">
                 ↓ ${c + 1}열
             </button>
         `;
     }
 
-    for (let r = 0; r < 5; r++) {
+    for (let r = 0; r < rows; r++) {
         gridHtml += `
-            <button class="reset-line-btn ${isAdmin ? '' : 'readonly'}" onclick="resetBingoRow(${r})" title="가로 ${r + 1}행 리셋">
+            <button class="reset-line-btn ${isAdmin && resetBingoState.isPlaying ? '' : 'readonly'}" onclick="resetBingoRow(${r})" title="가로 ${r + 1}행 리셋">
                 → ${r + 1}행
             </button>
         `;
-        for (let c = 0; c < 5; c++) {
-            const idx = r * 5 + c;
-            const letter = resetBingoState.letters[idx];
+        for (let c = 0; c < cols; c++) {
+            const idx = r * cols + c;
+            const label = resetBingoState.letters[idx] ?? '';
             const isFlipped = resetBingoState.checked[idx];
-            const fontSizeStyle = letter.length >= 3 ? 'font-size: 1.08rem;' : '';
 
-            gridHtml += `
-                <div class="reset-card ${isFlipped ? 'flipped' : ''}" onclick="toggleResetBingoCell(${idx})">
-                    <div class="reset-card-inner">
-                        <div class="reset-card-front" style="${fontSizeStyle}">${escapeHtml(letter)}</div>
-                        <div class="reset-card-back">
-                            <span class="back-letter" style="${letter.length >= 3 ? 'font-size: 1rem;' : ''}">${escapeHtml(letter)}</span>
-                            <span class="back-check">✔ 완료</span>
+            if (canEdit) {
+                gridHtml += `
+                    <div class="reset-card editing">
+                        <input type="text"
+                               class="reset-cell-edit-input"
+                               style="font-size: ${label.length >= 4 ? '0.85rem' : baseFontSize};"
+                               value="${escapeHtml(label)}"
+                               placeholder="${idx + 1}"
+                               oninput="updateResetBingoCellText(${idx}, this.value)">
+                    </div>
+                `;
+            } else {
+                const dynamicFont = label.length >= 5 ? '0.8rem' : label.length >= 3 ? '1.02rem' : baseFontSize;
+                gridHtml += `
+                    <div class="reset-card ${isFlipped ? 'flipped' : ''}" onclick="toggleResetBingoCell(${idx})">
+                        <div class="reset-card-inner">
+                            <div class="reset-card-front" style="font-size: ${dynamicFont}; padding: 4px; word-break: keep-all; text-align: center; line-height: 1.2;">
+                                ${escapeHtml(label)}
+                            </div>
+                            <div class="reset-card-back">
+                                <span class="back-letter" style="font-size: ${label.length >= 4 ? '0.82rem' : '1.15rem'}; padding: 0 4px; word-break: keep-all; text-align: center; line-height: 1.15;">
+                                    ${escapeHtml(label)}
+                                </span>
+                                <span class="back-check">✔ 완료</span>
+                            </div>
                         </div>
                     </div>
-                </div>
-            `;
+                `;
+            }
         }
     }
+
+    const sizeOptionsCols = Array.from({ length: 9 }, (_, i) => {
+        const n = i + 2;
+        return `<option value="${n}" ${n === cols ? 'selected' : ''}>${n}칸</option>`;
+    }).join('');
+    const sizeOptionsRows = Array.from({ length: 9 }, (_, i) => {
+        const n = i + 2;
+        return `<option value="${n}" ${n === rows ? 'selected' : ''}>${n}칸</option>`;
+    }).join('');
 
     const logsHtml = resetBingoState.logs.length > 0
         ? resetBingoState.logs.map(item => `
@@ -311,6 +477,50 @@ function renderResetBingo() {
         : `<div style="text-align:center; color:var(--text-muted); font-size:0.76rem; padding:24px 8px;">아직 기록된 로그가 없습니다.</div>`;
 
     container.innerHTML = `
+        <!-- 관리자 전용 상단 세팅 컨트롤 바 -->
+        ${isAdmin ? `
+            <section class="panel bingo-controls topbar-hide-obs">
+                <div class="bingo-control-row">
+                    <div class="control-unit">
+                        <label>가로(열)</label>
+                        <select class="clean-select" onchange="resizeResetBingoGrid('cols', this.value)">
+                            ${sizeOptionsCols}
+                        </select>
+                    </div>
+                    <div class="control-unit">
+                        <label>세로(행)</label>
+                        <select class="clean-select" onchange="resizeResetBingoGrid('rows', this.value)">
+                            ${sizeOptionsRows}
+                        </select>
+                    </div>
+
+                    <div class="control-divider"></div>
+
+                    <div class="control-unit">
+                        <label>칸 채우기 (숫자 → 알파벳 → 커스텀)</label>
+                        <div class="btn-group">
+                            <button class="btn btn-sm" onclick="fillResetBingoRandomNumbers()">🎲 숫자 랜덤</button>
+                            <button class="btn btn-sm" onclick="fillResetBingoSequentialNumbers()">🔢 숫자 순서대로</button>
+                            <button class="btn btn-sm" onclick="fillResetBingoSequentialLetters()">🔤 알파벳 순 (A~Z)</button>
+                            <button class="btn btn-sm" onclick="fillResetBingoRandomLetters()">🔀 알파벳 랜덤</button>
+                            <button class="btn btn-sm" onclick="clearResetBingoForCustom()">✏️ 커스텀 (직접 작성)</button>
+                        </div>
+                    </div>
+
+                    <div class="control-divider"></div>
+
+                    <div class="control-unit">
+                        <label>진행 제어</label>
+                        <div class="btn-group">
+                            <button class="btn btn-sm ${resetBingoState.isPlaying ? '' : 'btn-rose'}" onclick="toggleResetBingoPlayMode()">
+                                ${resetBingoState.isPlaying ? '✏️ 칸 편집하기' : '▶ 빙고 시작'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        ` : ''}
+
         <div class="reset-layout-3col" style="--reset-accent: ${accent};">
             <!-- [좌측] 누적 리셋 상태창 + 스크롤 로그 -->
             <aside class="panel reset-side-panel">
@@ -345,11 +555,16 @@ function renderResetBingo() {
                 </div>
             </aside>
 
-            <!-- [중앙] 5x5 알파벳 리셋 빙고판 -->
+            <!-- [중앙] 가변 크기 리셋 빙고판 -->
             <section class="panel reset-center-panel">
                 <div class="bingo-progress-header">
                     <div class="bingo-progress-info">
-                        <span class="bingo-counts">완료 ${checkedCount} / 25칸 (남은 ${25 - checkedCount}칸)</span>
+                        <span class="bingo-counts">완료 ${checkedCount} / ${total}칸 (남은 ${total - checkedCount}칸)</span>
+                        ${isAdmin ? `
+                            <span class="mode-pill ${resetBingoState.isPlaying ? 'playing' : ''}">
+                                ${resetBingoState.isPlaying ? '▶ 진행 중' : '✏️ 세팅/편집 중'}
+                            </span>
+                        ` : ''}
                     </div>
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                         ${isAdmin ? `
@@ -370,7 +585,7 @@ function renderResetBingo() {
                 </div>
 
                 <div class="reset-board-wrap" id="reset-board-wrap" style="position: relative;">
-                    <div class="reset-grid-6x6">
+                    <div class="reset-grid-dynamic" style="grid-template-columns: 68px repeat(${cols}, 1fr); grid-template-rows: 36px repeat(${rows}, 1fr);">
                         ${gridHtml}
                     </div>
                 </div>
@@ -414,7 +629,7 @@ function renderResetBingo() {
                     <div class="reset-menu-card tier-all">
                         <div class="reset-menu-row-top">
                             <span class="reset-menu-name">전체 리셋</span>
-                            <span class="reset-menu-badge" style="color: #e11d48;">25칸 전체</span>
+                            <span class="reset-menu-badge" style="color: #e11d48;">${total}칸 전체</span>
                         </div>
                         <div class="reset-menu-price-box">
                             <span>🎈</span>

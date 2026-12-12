@@ -2476,3 +2476,43 @@ table.roster-table {
     from { transform: scale(0.6); opacity: 0; }
     to { transform: scale(1); opacity: 1; }
 }
+
+/* ================= 리셋 빙고 가변 크기 그리드 & 커스텀 편집 칸 ================= */
+.reset-grid-dynamic {
+    display: grid;
+    gap: 7px;
+    width: 100%;
+    max-width: 600px;
+}
+
+.reset-card.editing {
+    cursor: text;
+    background: var(--bg-surface);
+    border: 1.5px dashed var(--rose-border);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.reset-cell-edit-input {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: transparent;
+    text-align: center;
+    font-weight: 800;
+    color: var(--text-primary);
+    outline: none;
+    padding: 4px;
+}
+
+.reset-cell-edit-input::placeholder {
+    color: var(--text-muted);
+    font-weight: 700;
+}
+
+.reset-cell-edit-input:focus {
+    background: var(--rose-soft);
+}
