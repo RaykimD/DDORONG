@@ -1,4 +1,4 @@
-const WALL_KILL_STORAGE_KEY = 'ttorong_wall_kill_v2';
+const WALL_KILL_STORAGE_KEY = 'ttorong_wall_kill_v3';
 
 const WK_MAPS = [
     { name: '에란겔', cls: 'wk-map-erangel' },
@@ -14,14 +14,17 @@ const WK_MAPS = [
 
 const WK_MINI_MAPS = ['사녹', '파라모', '카라킨'];
 
-// 룰렛 확률 테이블 (누적 확률: 18%, 55%, 82%, 95%, 100%)
-const WK_ROULETTE_TABLE = [
-    { pts: 3,  weight: 18 },
-    { pts: 5,  weight: 37 },
-    { pts: 7,  weight: 27 },
-    { pts: 10, weight: 13 },
-    { pts: 15, weight: 5 }
+// 룰렛 조각 각도 (3점: 0~64.8°, 5점: 64.8~198°, 7점: 198~295.2°, 10점: 295.2~342°, 15점: 342~360°)
+const WK_ROULETTE_SLICES = [
+    { pts: 3,  weight: 18, startDeg: 0,     endDeg: 64.8 },
+    { pts: 5,  weight: 37, startDeg: 64.8,  endDeg: 198.0 },
+    { pts: 7,  weight: 27, startDeg: 198.0, endDeg: 295.2 },
+    { pts: 10, weight: 13, startDeg: 295.2, endDeg: 342.0 },
+    { pts: 15, weight: 5,  startDeg: 342.0, endDeg: 360.0 }
 ];
+
+let wkWheelRotation = 0;
+let wkIsSpinning = false;
 
 function createDefaultWallKillState() {
     return {
@@ -70,48 +73,83 @@ function saveWallKill() {
 function spinSingleWkRoulette() {
     const rand = Math.random() * 100;
     let acc = 0;
-    for (const item of WK_ROULETTE_TABLE) {
+    for (const item of WK_ROULETTE_SLICES) {
         acc += item.weight;
-        if (rand < acc) return item.pts;
+        if (rand < acc) return item;
     }
-    return 3;
+    return WK_ROULETTE_SLICES[0];
 }
 
-/* 후원 API 룰렛 실행 (45: +1회, 46: -1회, 450: +11회, 460: -11회) */
+/* 후원 API 룰렛 실행 + 좌측 원형 룰렛판 회전 연출 */
 function triggerWallKillRoulette(balloonCount) {
     if (!window.state.isAdmin) return alert('관리자 로그인 후 룰렛을 실행할 수 있습니다.');
+    if (wkIsSpinning) return;
 
     const isPlus = (balloonCount === 45 || balloonCount === 450);
     const spins = (balloonCount === 450 || balloonCount === 460) ? 11 : 1;
 
-    const results = [];
+    const pickedSlices = [];
     let deltaSum = 0;
     for (let i = 0; i < spins; i++) {
-        const val = spinSingleWkRoulette();
-        results.push(val);
-        deltaSum += val;
+        const slice = spinSingleWkRoulette();
+        pickedSlices.push(slice);
+        deltaSum += slice.pts;
     }
 
-    const signedDelta = isPlus ? deltaSum : -deltaSum;
-    const prevTarget = Number(wallKillState.settings.target || 10000);
-    const nextTarget = Math.max(0, prevTarget + signedDelta);
-    wallKillState.settings.target = nextTarget;
+    const lastSlice = pickedSlices[pickedSlices.length - 1];
+    const sliceCenterDeg = (lastSlice.startDeg + lastSlice.endDeg) / 2;
 
-    const d = new Date();
-    const timeStr = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
-    const signStr = isPlus ? `+${deltaSum}점` : `-${deltaSum}점`;
-    const detailStr = spins > 1 ? ` [${results.join(', ')}]` : '';
+    // 12시 포인터(0도)에 당첨 조각이 멈추도록 목표 각도 계산
+    const currentMod = ((wkWheelRotation % 360) + 360) % 360;
+    const targetMod = (360 - sliceCenterDeg) % 360;
+    const deltaDeg = ((targetMod - currentMod) + 360) % 360;
+    const extraTurns = spins > 1 ? 360 * 7 : 360 * 5;
+    wkWheelRotation += extraTurns + deltaDeg;
 
-    wallKillState.rouletteLogs.unshift({
-        type: isPlus ? 'plus' : 'minus',
-        text: `[${timeStr}] 🎈${balloonCount}개 (${spins}회) → ${signStr}${detailStr} | 목표: ${prevTarget.toLocaleString()} → ${nextTarget.toLocaleString()}`
-    });
-    if (wallKillState.rouletteLogs.length > 80) {
-        wallKillState.rouletteLogs.length = 80;
+    wkIsSpinning = true;
+    document.querySelectorAll('.wk-roul-btn').forEach(btn => btn.disabled = true);
+
+    const discEl = document.getElementById('wk-wheel-disc');
+    const statusEl = document.getElementById('wk-wheel-status');
+    if (discEl) {
+        discEl.style.transition = spins > 1
+            ? 'transform 2.1s cubic-bezier(0.12, 0.88, 0.2, 1)'
+            : 'transform 1.55s cubic-bezier(0.15, 0.85, 0.25, 1)';
+        discEl.style.transform = `rotate(${wkWheelRotation}deg)`;
+    }
+    if (statusEl) {
+        statusEl.textContent = spins > 1 ? `🔥 ${balloonCount}개 11연속 추첨 중...` : `🎰 ${balloonCount}개 룰렛 회전 중...`;
     }
 
-    saveWallKill();
-    renderWallKill();
+    const animMs = spins > 1 ? 2150 : 1600;
+    setTimeout(() => {
+        wkIsSpinning = false;
+        const signedDelta = isPlus ? deltaSum : -deltaSum;
+        const prevTarget = Number(wallKillState.settings.target || 10000);
+        const nextTarget = Math.max(0, prevTarget + signedDelta);
+        wallKillState.settings.target = nextTarget;
+
+        const d = new Date();
+        const timeStr = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+        const signStr = isPlus ? `+${deltaSum}점` : `-${deltaSum}점`;
+
+        wallKillState.rouletteLogs.unshift({
+            type: isPlus ? 'plus' : 'minus',
+            line1: `[${timeStr}] 🎈${balloonCount}개 (${spins}회) → ${signStr}`,
+            line2: `목표: ${prevTarget.toLocaleString()} → ${nextTarget.toLocaleString()}`
+        });
+        if (wallKillState.rouletteLogs.length > 80) {
+            wallKillState.rouletteLogs.length = 80;
+        }
+
+        saveWallKill();
+        renderWallKill();
+
+        const afterStatus = document.getElementById('wk-wheel-status');
+        if (afterStatus) {
+            afterStatus.innerHTML = `당첨: <span style="color:${isPlus ? '#e11d48' : '#16a34a'};">${signStr}</span> 적용 완료!`;
+        }
+    }, animMs);
 }
 
 function clearWallKillRouletteLogs() {
@@ -176,7 +214,7 @@ function computeWallKillStats() {
     };
 }
 
-/* 대시보드 및 라운드 합계 DOM만 부분 갱신 (입력 중 포커스 유지) */
+/* 대시보드 및 라운드 합계 DOM만 부분 갱신 */
 function refreshWallKillDashboardDOM(prevTotal = null) {
     const stats = computeWallKillStats();
 
@@ -231,7 +269,7 @@ function triggerWallKillClearCelebration() {
         const banner = document.createElement('div');
         banner.className = 'bingo-clear-banner';
         banner.innerHTML = `
-            <div class="bingo-clear-badge" style="font-size:1.45rem; padding:10px 20px;">🎉 CLEAR! 🎉</div>
+            <div class="bingo-clear-badge" style="font-size:1.35rem; padding:9px 18px;">🎉 CLEAR! 🎉</div>
             <div class="bingo-clear-sub">목표 점수 달성!</div>
         `;
         card.appendChild(banner);
@@ -351,6 +389,7 @@ function resetWallKillSheet() {
     if (!window.state.isAdmin) return alert('관리자 로그인 후 시트를 초기화할 수 있습니다.');
     if (!confirm('벽킬딜 시트지와 룰렛 기록을 모두 초기화하시겠습니까?')) return;
     wallKillState = createDefaultWallKillState();
+    wkWheelRotation = 0;
     saveWallKill();
     renderWallKill();
 }
@@ -366,7 +405,18 @@ function renderWallKill() {
     const rawPct = stats.target > 0 ? Math.min(100, Math.max(0, (stats.grandTotal / stats.target) * 100)) : 100;
     const pctText = (rawPct % 1 === 0 ? rawPct : rawPct.toFixed(1)) + '%';
 
-    // 라운드 행 HTML 생성 (킬·딜 입력칸 K, 딜 placeholder 제거)
+    // 원형 룰렛 각 조각 라벨 위치 계산
+    const wheelLabelsHtml = WK_ROULETTE_SLICES.map(sl => {
+        const midDeg = (sl.startDeg + sl.endDeg) / 2;
+        const cssAngle = midDeg - 90;
+        return `
+            <div class="wk-wheel-slice-label" style="transform: rotate(${cssAngle}deg) translate(46px, -50%);">
+                ${sl.pts}점
+            </div>
+        `;
+    }).join('');
+
+    // 라운드 행 HTML 생성 (콤팩트 컬럼 비율)
     let rowsHtml = '';
     for (let r = 1; r <= wallKillState.rowCount; r++) {
         const rd = wallKillState.rounds[`r${r}`] || {
@@ -391,30 +441,38 @@ function renderWallKill() {
                     return `
                         <td><input type="number" class="wk-cell-input" value="${st.k || ''}" oninput="updateWkRoundPlayer(${r}, ${p}, 'k', this.value)"></td>
                         <td><input type="number" class="wk-cell-input" value="${st.dmg || ''}" oninput="updateWkRoundPlayer(${r}, ${p}, 'dmg', this.value)"></td>
-                        <td><input type="checkbox" ${st.d ? 'checked' : ''} onchange="updateWkRoundPlayer(${r}, ${p}, 'd', this.checked)" style="transform:scale(1.2); cursor:pointer;"></td>
+                        <td><input type="checkbox" ${st.d ? 'checked' : ''} onchange="updateWkRoundPlayer(${r}, ${p}, 'd', this.checked)" style="transform:scale(1.15); cursor:pointer;"></td>
                     `;
                 }).join('')}
-                <td><input type="checkbox" ${rd.isWin ? 'checked' : ''} onchange="updateWkRoundWin(${r}, this.checked)" style="transform:scale(1.2); cursor:pointer;"></td>
+                <td><input type="checkbox" ${rd.isWin ? 'checked' : ''} onchange="updateWkRoundWin(${r}, this.checked)" style="transform:scale(1.15); cursor:pointer;"></td>
                 <td id="wk-total-${r}" style="font-weight:900; background:var(--bg-subtle); font-variant-numeric:tabular-nums;">${(stats.rowTotals[r] || 0).toLocaleString()}</td>
             </tr>
         `;
     }
 
+    // 우측 룰렛 로그 (2줄 포맷, + 연빨강 / - 연연두, 구버전 로그 호환)
     const logsHtml = wallKillState.rouletteLogs.length > 0
-        ? wallKillState.rouletteLogs.map(l => `
-            <div class="wk-log-item ${l.type}">${escapeHtml(l.text)}</div>
-        `).join('')
-        : `<div style="text-align:center; color:var(--text-muted); font-size:0.74rem; padding:18px 6px;">후원 룰렛 기록이 여기에 표시됩니다.</div>`;
+        ? wallKillState.rouletteLogs.map(l => {
+            const line1 = l.line1 || (l.text ? l.text.split('|')[0].trim() : '');
+            const line2 = l.line2 || (l.text && l.text.includes('|') ? l.text.split('|')[1].trim() : '');
+            return `
+                <div class="wk-log-item ${l.type}">
+                    <span class="wk-log-line1">${escapeHtml(line1)}</span>
+                    ${line2 ? `<span class="wk-log-line2">${escapeHtml(line2)}</span>` : ''}
+                </div>
+            `;
+        }).join('')
+        : `<div style="text-align:center; color:var(--text-muted); font-size:0.74rem; padding:24px 6px;">후원 룰렛 기록이<br>여기에 표시됩니다.</div>`;
 
     container.innerHTML = `
-        <div class="wk-layout">
-            <!-- [좌측] 고정 대시보드 + 후원 룰렛 로그 -->
-            <aside class="wk-sidebar">
-                <div class="panel" id="wk-dashboard-card" style="padding: 18px; position: relative; overflow: hidden;">
-                    <div style="font-size: 0.74rem; font-weight: 900; color: var(--text-muted); letter-spacing: 0.05em;">MISSION PROGRESS</div>
+        <div class="wk-layout-3col">
+            <!-- [좌측] 미션 프로그레스 + 실시간 원형 룰렛판 -->
+            <aside class="wk-left-col">
+                <div class="panel" id="wk-dashboard-card" style="padding: 15px; position: relative; overflow: hidden;">
+                    <div style="font-size: 0.72rem; font-weight: 900; color: var(--text-muted); letter-spacing: 0.05em;">MISSION PROGRESS</div>
                     <div class="wk-main-score">
                         <span id="wk-v-total">${stats.grandTotal.toLocaleString()}</span>
-                        <span style="font-size: 1.15rem; color: var(--text-muted); font-weight: 800;"> / <span id="wk-v-target">${stats.target.toLocaleString()}</span></span>
+                        <span style="font-size: 1.02rem; color: var(--text-muted); font-weight: 800;"> / <span id="wk-v-target">${stats.target.toLocaleString()}</span></span>
                     </div>
 
                     <div class="wk-bar-bg">
@@ -438,20 +496,27 @@ function renderWallKill() {
                         }).join('')}
                     </div>
 
-                    <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; font-weight: 900; font-size: 0.9rem;">
+                    <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; font-weight: 900; font-size: 0.84rem;">
                         <span>🍗 치킨: <span id="wk-v-wins" style="color: var(--pubg-green);">${stats.winCount}</span>회</span>
                         <span style="color: var(--pubg-red);">남은: <span id="wk-v-remain">${Math.max(0, stats.target - stats.grandTotal).toLocaleString()}</span></span>
                     </div>
                 </div>
 
-                <!-- 룰렛 증감 로그 -->
-                <div class="wk-log-box">
-                    <div class="wk-log-header">
-                        <span>🎰 목표점수 룰렛 로그</span>
-                        ${isAdmin ? `<button class="btn btn-xs" onclick="clearWallKillRouletteLogs()">로그 비우기</button>` : ''}
+                <!-- 좌측 하단 실시간 원형 룰렛판 -->
+                <div class="panel wk-wheel-card">
+                    <div style="width:100%; display:flex; justify-content:space-between; align-items:center;">
+                        <span style="font-size:0.78rem; font-weight:900;">🎡 목표점수 룰렛</span>
+                        <span style="font-size:0.68rem; color:var(--text-muted); font-weight:700;">3·5·7·10·15점</span>
                     </div>
-                    <div class="wk-log-list">
-                        ${logsHtml}
+                    <div class="wk-wheel-stage">
+                        <div class="wk-wheel-pointer"></div>
+                        <div class="wk-wheel-disc" id="wk-wheel-disc" style="transform: rotate(${wkWheelRotation}deg);">
+                            ${wheelLabelsHtml}
+                        </div>
+                        <div class="wk-wheel-center-cap">SPIN</div>
+                    </div>
+                    <div class="wk-wheel-result-banner" id="wk-wheel-status">
+                        룰렛 버튼 클릭 시 회전합니다
                     </div>
                 </div>
 
@@ -462,18 +527,18 @@ function renderWallKill() {
                 ` : ''}
             </aside>
 
-            <!-- [우측] 설정 테이블 + 후원 API 룰렛 + 라운드 기록 테이블 -->
-            <div class="wk-content">
+            <!-- [중앙] 설정 테이블 + 룰렛 실행 버튼 + 슬림 라운드 기록 테이블 -->
+            <div class="wk-center-col">
                 <div class="wk-table-wrap">
                     <table class="wk-table">
                         <tr>
-                            <th style="width:70px;">설정</th>
+                            <th style="width:58px;">설정</th>
                             ${[0, 1, 2, 3].map(i => `
                                 <th style="background:${colors[i]}; color:#111827;">
                                     ${isAdmin ? `
                                         <div style="display:flex; align-items:center; justify-content:center; gap:5px;">
-                                            <input type="text" class="wk-input" style="width:68%; background:rgba(255,255,255,0.78); color:#111827;" value="${escapeHtml(names[i])}" oninput="updateWkName(${i}, this.value)">
-                                            <label class="wk-color-btn" title="팀 색상 변경">
+                                            <input type="text" class="wk-input" style="width:74%; background:rgba(255,255,255,0.68); color:#111827;" value="${escapeHtml(names[i])}" oninput="updateWkName(${i}, this.value)">
+                                            <label class="wk-bare-palette" title="팀 색상 변경">
                                                 🎨
                                                 <input type="color" value="${colors[i]}" onchange="updateWkColor(${i}, this.value)">
                                             </label>
@@ -481,34 +546,34 @@ function renderWallKill() {
                                     ` : `<span>${escapeHtml(names[i])}</span>`}
                                 </th>
                             `).join('')}
-                            <th style="width:220px;">목표 점수 & 치킨 점수</th>
+                            <th style="width:185px;">목표 & 치킨 점수</th>
                         </tr>
                         <tr>
                             <td style="font-weight:800;">데스 차감</td>
                             ${[0, 1, 2, 3].map(i => `
                                 <td>
                                     ${isAdmin
-                                        ? `<input type="number" class="wk-input" style="width:68px;" value="${dies[i]}" oninput="updateWkSettingNum('dies', ${i}, this.value)">`
+                                        ? `<input type="number" class="wk-input" style="width:62px;" value="${dies[i]}" oninput="updateWkSettingNum('dies', ${i}, this.value)">`
                                         : `<strong>-${dies[i]}</strong>`
                                     }
                                 </td>
                             `).join('')}
-                            <td style="text-align:left; padding:8px 12px; line-height:1.9; font-weight:800; font-size:0.8rem;">
-                                목표: ${isAdmin ? `<input type="number" class="wk-input" style="width:78px;" value="${target}" oninput="updateWkSettingNum('target', null, this.value)">` : `${target.toLocaleString()}`}<br>
-                                배틀: ${isAdmin ? `<input type="number" class="wk-input" style="width:54px;" value="${winBig}" oninput="updateWkSettingNum('winBig', null, this.value)">` : winBig}
-                                 미니: ${isAdmin ? `<input type="number" class="wk-input" style="width:54px;" value="${winSmall}" oninput="updateWkSettingNum('winSmall', null, this.value)">` : winSmall}
+                            <td style="text-align:left; padding:6px 9px; line-height:1.85; font-weight:800; font-size:0.76rem;">
+                                목표: ${isAdmin ? `<input type="number" class="wk-input" style="width:68px;" value="${target}" oninput="updateWkSettingNum('target', null, this.value)">` : `${target.toLocaleString()}`}<br>
+                                배틀: ${isAdmin ? `<input type="number" class="wk-input" style="width:46px;" value="${winBig}" oninput="updateWkSettingNum('winBig', null, this.value)">` : winBig}
+                                 미니: ${isAdmin ? `<input type="number" class="wk-input" style="width:46px;" value="${winSmall}" oninput="updateWkSettingNum('winSmall', null, this.value)">` : winSmall}
                             </td>
                         </tr>
                     </table>
                 </div>
 
-                <!-- 후원 API 목표점수 룰렛 (관리자 전용) -->
+                <!-- 후원 API 목표점수 룰렛 버튼 -->
                 ${isAdmin ? `
                     <div class="panel wk-roulette-panel topbar-hide-obs">
                         <div class="wk-roulette-header">
-                            <span style="font-size:0.86rem; font-weight:900;">🎰 후원 API 목표점수 룰렛</span>
-                            <span style="font-size:0.74rem; color:var(--text-muted); font-weight:700;">
-                                확률: 3점(18%) · 5점(37%) · 7점(27%) · 10점(13%) · 15점(5%)
+                            <span style="font-size:0.84rem; font-weight:900;">🎰 후원 API 목표점수 룰렛</span>
+                            <span style="font-size:0.7rem; color:var(--text-muted); font-weight:700;">
+                                3점(18%) · 5점(37%) · 7점(27%) · 10점(13%) · 15점(5%)
                             </span>
                         </div>
                         <div class="wk-roulette-btns">
@@ -522,33 +587,44 @@ function renderWallKill() {
                             </button>
                             <button type="button" class="wk-roul-btn plus" onclick="triggerWallKillRoulette(450)">
                                 <span>🔥 450개 (+11회)</span>
-                                <span class="wk-roul-sub">목표점수 11연속 증가</span>
+                                <span class="wk-roul-sub">11연속 증가</span>
                             </button>
                             <button type="button" class="wk-roul-btn minus" onclick="triggerWallKillRoulette(460)">
                                 <span>❄️ 460개 (-11회)</span>
-                                <span class="wk-roul-sub">목표점수 11연속 감소</span>
+                                <span class="wk-roul-sub">11연속 감소</span>
                             </button>
                         </div>
                     </div>
                 ` : ''}
 
+                <!-- 슬림해진 라운드 기록 테이블 -->
                 <div class="wk-table-wrap">
                     <table class="wk-table">
+                        <colgroup>
+                            <col style="width:32px;">
+                            <col style="width:70px;">
+                            <col style="width:36px;"><col style="width:48px;"><col style="width:34px;">
+                            <col style="width:36px;"><col style="width:48px;"><col style="width:34px;">
+                            <col style="width:36px;"><col style="width:48px;"><col style="width:34px;">
+                            <col style="width:36px;"><col style="width:48px;"><col style="width:34px;">
+                            <col style="width:36px;">
+                            <col style="width:56px;">
+                        </colgroup>
                         <thead>
                             <tr>
-                                <th rowspan="2" style="width:42px;">R</th>
-                                <th rowspan="2" style="width:94px;">맵</th>
+                                <th rowspan="2">R</th>
+                                <th rowspan="2">맵</th>
                                 ${[0, 1, 2, 3].map(i => `
                                     <th colspan="3" class="wk-n-${i + 1}" style="background:${colors[i]}; color:#111827;">${escapeHtml(names[i])}</th>
                                 `).join('')}
-                                <th rowspan="2" style="width:42px;">🍗</th>
-                                <th rowspan="2" style="width:68px;">합계</th>
+                                <th rowspan="2">🍗</th>
+                                <th rowspan="2">합계</th>
                             </tr>
                             <tr>
                                 ${[0, 1, 2, 3].map(() => `
-                                    <th style="font-size:0.72rem; color:var(--text-muted);">킬</th>
-                                    <th style="font-size:0.72rem; color:var(--text-muted);">딜</th>
-                                    <th style="font-size:0.72rem; color:var(--text-muted);">데스</th>
+                                    <th style="font-size:0.7rem; color:var(--text-muted);">킬</th>
+                                    <th style="font-size:0.7rem; color:var(--text-muted);">딜</th>
+                                    <th style="font-size:0.7rem; color:var(--text-muted);">데스</th>
                                 `).join('')}
                             </tr>
                         </thead>
@@ -559,11 +635,24 @@ function renderWallKill() {
                 </div>
 
                 ${isAdmin ? `
-                    <button class="btn btn-sm topbar-hide-obs" style="width:100%; justify-content:center; border-style:dashed; padding:10px;" onclick="addWallKillRound()">
+                    <button class="btn btn-sm topbar-hide-obs" style="width:100%; justify-content:center; border-style:dashed; padding:9px;" onclick="addWallKillRound()">
                         + 다음 라운드 추가 (+ Add Round)
                     </button>
                 ` : ''}
             </div>
+
+            <!-- [우측] 목표점수 룰렛 로그 (최근 5개 높이 고정 스크롤) -->
+            <aside class="wk-right-col">
+                <div class="wk-log-box">
+                    <div class="wk-log-header">
+                        <span>🎰 목표점수 룰렛 로그</span>
+                        ${isAdmin ? `<button class="btn btn-xs" onclick="clearWallKillRouletteLogs()">비우기</button>` : ''}
+                    </div>
+                    <div class="wk-log-list">
+                        ${logsHtml}
+                    </div>
+                </div>
+            </aside>
         </div>
     `;
 }

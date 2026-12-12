@@ -1943,21 +1943,34 @@ table.roster-table {
     }
 }
 
-/* ================= 벽킬딜 미션 시트지 ================= */
+/* ================= 벽킬딜 3단 미션 시트지 ================= */
 .mission-workspace:has(#mission-panel-wallkill[style*="display: flex"]) {
-    max-width: 1440px;
+    max-width: 1580px;
 }
 
-.wk-layout {
+.wk-layout-3col {
     display: flex;
-    gap: 18px;
+    gap: 14px;
     align-items: flex-start;
+    width: 100%;
 }
 
-.wk-sidebar {
+/* 좌측 사이드 (미션 프로그레스 + 실시간 원형 룰렛판) */
+.wk-left-col {
     position: sticky;
     top: 76px;
-    width: 300px;
+    width: 260px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* 우측 사이드 (목표점수 룰렛 로그) */
+.wk-right-col {
+    position: sticky;
+    top: 76px;
+    width: 245px;
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
@@ -1965,23 +1978,23 @@ table.roster-table {
 }
 
 .wk-main-score {
-    font-size: 2rem;
+    font-size: 1.75rem;
     font-weight: 900;
     color: var(--rose-point);
     letter-spacing: -0.03em;
-    margin: 4px 0 12px;
+    margin: 3px 0 10px;
     font-variant-numeric: tabular-nums;
 }
 
 .wk-bar-bg {
-    height: 26px;
+    height: 22px;
     background: var(--bg-subtle);
     border: 1px solid var(--border-strong);
     border-radius: 999px;
     overflow: hidden;
     display: flex;
     position: relative;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
 }
 
 .wk-bar-seg {
@@ -1995,7 +2008,7 @@ table.roster-table {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.84rem;
+    font-size: 0.8rem;
     font-weight: 900;
     color: #111827;
     text-shadow: 0 0 4px rgba(255, 255, 255, 0.9);
@@ -2006,30 +2019,121 @@ table.roster-table {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 10px 13px;
-    border-radius: 10px;
-    margin-bottom: 7px;
+    padding: 8px 11px;
+    border-radius: 9px;
+    margin-bottom: 6px;
     font-weight: 900;
     color: #111827;
     border: 1px solid rgba(0, 0, 0, 0.14);
 }
 
 .wk-player-name {
-    font-size: 0.98rem;
+    font-size: 0.9rem;
     font-weight: 900;
 }
 
 .wk-player-detail {
-    font-size: 0.84rem;
+    font-size: 0.78rem;
     font-variant-numeric: tabular-nums;
 }
 
-.wk-content {
+/* 좌측 하단 실시간 원형 룰렛 위젯 */
+.wk-wheel-card {
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.wk-wheel-stage {
+    position: relative;
+    width: 176px;
+    height: 176px;
+    margin: 4px auto;
+}
+
+.wk-wheel-pointer {
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 10px solid transparent;
+    border-right: 10px solid transparent;
+    border-top: 18px solid #e11d48;
+    z-index: 5;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+}
+
+.wk-wheel-disc {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 4px solid #1f2937;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
+    position: relative;
+    background: conic-gradient(
+        #fda4af 0deg 64.8deg,
+        #fde047 64.8deg 198deg,
+        #93c5fd 198deg 295.2deg,
+        #c4b5fd 295.2deg 342deg,
+        #86efac 342deg 360deg
+    );
+    transition: transform 1.6s cubic-bezier(0.15, 0.85, 0.25, 1);
+}
+
+.wk-wheel-slice-label {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    font-size: 0.75rem;
+    font-weight: 900;
+    color: #111827;
+    transform-origin: 0 0;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+.wk-wheel-center-cap {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #1f2937;
+    color: #ffffff;
+    font-size: 0.68rem;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #ffffff;
+    z-index: 4;
+}
+
+.wk-wheel-result-banner {
+    width: 100%;
+    text-align: center;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    font-size: 0.82rem;
+    font-weight: 900;
+    color: var(--text-primary);
+}
+
+/* 중앙 기록 테이블 (콤팩트 슬림 폭) */
+.wk-center-col {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
 }
 
 .wk-table-wrap {
@@ -2043,15 +2147,15 @@ table.roster-table {
     width: 100%;
     border-collapse: collapse;
     table-layout: fixed;
-    min-width: 960px;
+    min-width: 740px;
 }
 
 .wk-table th,
 .wk-table td {
     border: 1px solid var(--border-color);
-    padding: 7px 4px;
+    padding: 5px 2px;
     text-align: center;
-    font-size: 0.84rem;
+    font-size: 0.8rem;
 }
 
 .wk-table th {
@@ -2061,20 +2165,50 @@ table.roster-table {
 }
 
 .wk-input {
-    width: 90%;
-    border: 1px solid var(--border-strong);
+    width: 86%;
+    border: 1px solid rgba(0, 0, 0, 0.22);
     border-radius: 5px;
-    padding: 4px 2px;
+    padding: 3px 2px;
     text-align: center;
     background: rgba(255, 255, 255, 0.55);
     color: inherit;
     font-weight: 800;
-    font-size: 0.84rem;
+    font-size: 0.8rem;
     outline: none;
 }
 
 [data-theme="dark"] .wk-input {
     background: rgba(0, 0, 0, 0.25);
+    border-color: rgba(255, 255, 255, 0.22);
+}
+
+/* 2번째 사진처럼 테두리 없는 맨몸 팔레트 이모티콘 버튼 */
+.wk-bare-palette {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.95rem;
+    line-height: 1;
+    position: relative;
+    background: transparent !important;
+    border: none !important;
+    padding: 0;
+    flex-shrink: 0;
+    transition: transform 0.12s ease;
+}
+
+.wk-bare-palette:hover {
+    transform: scale(1.15);
+}
+
+.wk-bare-palette input[type="color"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
 }
 
 .wk-cell-input {
@@ -2084,7 +2218,7 @@ table.roster-table {
     text-align: center;
     color: var(--text-primary);
     font-weight: 800;
-    font-size: 0.86rem;
+    font-size: 0.82rem;
     outline: none;
     padding: 2px 0;
 }
@@ -2106,10 +2240,11 @@ table.roster-table {
     background: transparent;
     color: inherit;
     font-weight: 900;
-    font-size: 0.83rem;
+    font-size: 0.78rem;
     text-align: center;
     cursor: pointer;
     outline: none;
+    padding: 0;
 }
 
 .wk-map-select option {
@@ -2117,7 +2252,162 @@ table.roster-table {
     color: var(--text-primary);
 }
 
-/* 맵별 배경 색상 (라이트 / 다크 모드 대응) */
+/* 후원 API 룰렛 버튼 바 */
+.wk-roulette-panel {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.wk-roulette-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.wk-roulette-btns {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.wk-roul-btn {
+    padding: 8px 6px;
+    border-radius: 9px;
+    border: 1.5px solid transparent;
+    font-weight: 900;
+    font-size: 0.82rem;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.wk-roul-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    filter: brightness(0.97);
+}
+
+.wk-roul-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.wk-roul-btn.plus {
+    background: #ffe4e6;
+    border-color: #fda4af;
+    color: #be123c;
+}
+
+.wk-roul-btn.minus {
+    background: #dcfce7;
+    border-color: #86efac;
+    color: #15803d;
+}
+
+[data-theme="dark"] .wk-roul-btn.plus {
+    background: rgba(244, 63, 94, 0.22);
+    border-color: rgba(251, 113, 133, 0.45);
+    color: #fda4af;
+}
+
+[data-theme="dark"] .wk-roul-btn.minus {
+    background: rgba(34, 197, 94, 0.22);
+    border-color: rgba(74, 222, 128, 0.45);
+    color: #86efac;
+}
+
+.wk-roul-sub {
+    font-size: 0.68rem;
+    font-weight: 700;
+    opacity: 0.85;
+}
+
+/* 우측 목표점수 룰렛 로그 (최근 5개 높이 고정 스크롤 + 2줄 포맷 + 연빨강/연연두) */
+.wk-log-box {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.wk-log-header {
+    padding: 9px 11px;
+    background: var(--bg-subtle);
+    border-bottom: 1px solid var(--border-color);
+    font-size: 0.76rem;
+    font-weight: 900;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.wk-log-list {
+    padding: 7px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    height: 248px; /* 딱 최근 5개 항목이 보이는 높이 */
+    max-height: 248px;
+}
+
+.wk-log-item {
+    font-size: 0.72rem;
+    padding: 6px 8px;
+    border-radius: 7px;
+    line-height: 1.35;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.wk-log-item.plus {
+    background: #ffe4e6;
+    border: 1px solid #fecdd3;
+    color: #9f1239;
+}
+
+.wk-log-item.minus {
+    background: #dcfce7;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+}
+
+[data-theme="dark"] .wk-log-item.plus {
+    background: rgba(244, 63, 94, 0.22);
+    border-color: rgba(251, 113, 133, 0.35);
+    color: #fda4af;
+}
+
+[data-theme="dark"] .wk-log-item.minus {
+    background: rgba(34, 197, 94, 0.22);
+    border-color: rgba(74, 222, 128, 0.35);
+    color: #86efac;
+}
+
+.wk-log-line1 {
+    display: block;
+    white-space: nowrap;
+}
+
+.wk-log-line2 {
+    display: block;
+    text-align: right;
+    font-size: 0.7rem;
+    opacity: 0.9;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 맵별 배경 색상 */
 .wk-map-erangel { background-color: #e8f5e9 !important; color: #2e7d32 !important; }
 .wk-map-miramar { background-color: #fff3e0 !important; color: #d84315 !important; }
 .wk-map-sanhok  { background-color: #e0f2f1 !important; color: #00695c !important; }
@@ -2132,11 +2422,12 @@ table.roster-table {
 [data-theme="dark"] .wk-map-vikendi { background-color: #262c30 !important; color: #90a4ae !important; }
 [data-theme="dark"] .wk-map-rondo   { background-color: #2b1836 !important; color: #ba68c8 !important; }
 
-@media (max-width: 1120px) {
-    .wk-layout {
+@media (max-width: 1240px) {
+    .wk-layout-3col {
         flex-direction: column;
     }
-    .wk-sidebar {
+    .wk-left-col,
+    .wk-right-col {
         position: static;
         width: 100%;
     }
