@@ -4,11 +4,27 @@ let bingoState = {
     rows: 4,
     cols: 4,
     isPlaying: false,
-    tileColor: '#ffe4ec', // 기본 색상: 옅은 분홍색
+    tileColor: '#ffe4ec',
     imageDataUrl: null,
     imageName: '',
     cells: []
 };
+
+/* 칸 크기와 글자 길이에 따라 자동으로 글씨 크기 계산 */
+function calcDynamicBingoFontSize(text, rows, cols) {
+    const len = String(text || '').trim().length;
+    const maxDim = Math.max(rows || 4, cols || 4);
+    const dimScale = maxDim >= 8 ? 0.65 : maxDim >= 6 ? 0.82 : maxDim === 5 ? 0.92 : 1.0;
+
+    let baseRem = 1.25;
+    if (len >= 26) baseRem = 0.68;
+    else if (len >= 18) baseRem = 0.76;
+    else if (len >= 12) baseRem = 0.86;
+    else if (len >= 7) baseRem = 0.98;
+    else if (len >= 4) baseRem = 1.12;
+
+    return (baseRem * dimScale).toFixed(2) + 'rem';
+}
 
 function initBingo() {
     const saved = localStorage.getItem(BINGO_STORAGE_KEY);
@@ -51,7 +67,6 @@ function saveBingoState() {
     try {
         localStorage.setItem(BINGO_STORAGE_KEY, JSON.stringify(bingoState));
     } catch (e) {
-        // 용량이 큰 GIF는 현재 세션 메모리에 유지하고 텍스트/상태만 저장
         try {
             const lightState = { ...bingoState, imageDataUrl: null };
             localStorage.setItem(BINGO_STORAGE_KEY, JSON.stringify(lightState));
@@ -59,7 +74,6 @@ function saveBingoState() {
     }
 }
 
-/* 타일 색상 팔레트 변경 */
 function setBingoTileColor(hexColor) {
     if (!window.state.isAdmin) return;
     bingoState.tileColor = hexColor;
@@ -87,7 +101,6 @@ function resizeBingoGrid() {
     renderBingo();
 }
 
-/* 1~100 중복 없는 숫자 랜덤 (시작 버튼 누르기 전까지는 편집 상태 유지) */
 function fillBingoRandomNumbers() {
     if (!window.state.isAdmin) return;
     const total = bingoState.rows * bingoState.cols;
@@ -107,7 +120,6 @@ function fillBingoRandomNumbers() {
     renderBingo();
 }
 
-/* 1번부터 순서대로 자동 채우기 (시작 버튼 누르기 전까지는 편집 상태 유지) */
 function fillBingoSequentialNumbers() {
     if (!window.state.isAdmin) return;
     const total = bingoState.rows * bingoState.cols;
@@ -121,7 +133,6 @@ function fillBingoSequentialNumbers() {
     renderBingo();
 }
 
-/* 알파벳 랜덤 (시작 버튼 누르기 전까지는 편집 상태 유지) */
 function fillBingoRandomLetters() {
     if (!window.state.isAdmin) return;
     const total = bingoState.rows * bingoState.cols;
@@ -146,7 +157,6 @@ function fillBingoRandomLetters() {
     renderBingo();
 }
 
-/* 커스텀 초기화: 입력값 비우고 1, 2, 3... placeholder 표시 (시작 시 비어있으면 숫자 그대로 적용) */
 function clearBingoTexts() {
     if (!window.state.isAdmin) return;
     const total = bingoState.rows * bingoState.cols;
@@ -159,7 +169,6 @@ function clearBingoTexts() {
     renderBingo();
 }
 
-/* 이미지 업로드 (JPG, PNG, GIF, WEBP 모두 지원) */
 function handleBingoImageUpload(event) {
     if (!window.state.isAdmin) return;
     const file = event.target.files[0];
@@ -176,7 +185,6 @@ function handleBingoImageUpload(event) {
     event.target.value = '';
 }
 
-/* 시작 <-> 편집 전환 (빈 칸이 있으면 자동으로 칸 번호 1, 2, 3... 채워서 시작) */
 function toggleBingoPlayMode() {
     if (!window.state.isAdmin) return;
 
@@ -193,7 +201,6 @@ function toggleBingoPlayMode() {
     renderBingo();
 }
 
-/* 전체 초기화: 모든 칸 뒤집기 해제 + 배경 이미지 제거 + 기본 번호 초기화 */
 function resetBingoAll() {
     if (!window.state.isAdmin) return;
     if (!confirm('빙고판의 모든 칸과 업로드된 이미지를 전체 초기화하시겠습니까?')) return;
@@ -211,13 +218,14 @@ function resetBingoAll() {
     renderBingo();
 }
 
-function updateBingoCellText(idx, value) {
+function handleBingoEditableInput(idx, el) {
     if (!bingoState.cells[idx]) return;
-    bingoState.cells[idx].text = value;
+    const val = el.innerText.replace(/\r/g, '');
+    bingoState.cells[idx].text = val;
+    el.style.fontSize = calcDynamicBingoFontSize(val, bingoState.rows, bingoState.cols);
     saveBingoState();
 }
 
-/* 폭죽 컨페티 입자 생성 & CLEAR 배너 연출 */
 function triggerBingoClearCelebration() {
     const board = document.getElementById('bingo-board');
     if (board) {
@@ -256,7 +264,6 @@ function triggerBingoClearCelebration() {
     }
 }
 
-/* 칸 클릭 (관리자는 '빙고 시작' 상태에서 뒤집기 가능, 비로그인 시청자는 언제든 뒤집기 가능) */
 function handleBingoCellClick(idx) {
     if (window.state.isAdmin && !bingoState.isPlaying) return;
 
@@ -267,7 +274,6 @@ function handleBingoCellClick(idx) {
     saveBingoState();
     renderBingo();
 
-    // 방금 마지막 칸을 뒤집어 100%가 된 순간 폭죽 + CLEAR 연출 실행
     if (!wasAllFlipped && isNowAllFlipped) {
         triggerBingoClearCelebration();
     }
@@ -284,7 +290,6 @@ function renderBingo() {
     const remainCount = total - flippedCount;
     const percent = total > 0 ? Math.round((flippedCount / total) * 100) : 0;
 
-    // 칸 수 & 퍼센테이지 업데이트
     const countEl = document.getElementById('bingo-count-text');
     const pctEl = document.getElementById('bingo-percent-text');
     const barEl = document.getElementById('bingo-progress-bar');
@@ -292,7 +297,6 @@ function renderBingo() {
     if (pctEl) pctEl.textContent = `${percent}%`;
     if (barEl) barEl.style.width = `${percent}%`;
 
-    // 시작 버튼 상태 업데이트
     const modeBtn = document.getElementById('bingo-mode-btn');
     if (modeBtn) {
         if (bingoState.isPlaying) {
@@ -304,7 +308,6 @@ function renderBingo() {
         }
     }
 
-    // 팔레트 선택 표시 업데이트
     const currentColor = bingoState.tileColor || '#ffe4ec';
     board.style.setProperty('--bingo-tile-bg', currentColor);
     document.querySelectorAll('.palette-swatch').forEach(btn => {
@@ -312,7 +315,6 @@ function renderBingo() {
         btn.classList.toggle('active', bg.toLowerCase().includes(currentColor.toLowerCase()));
     });
 
-    // 이미지 업로드 버튼 상태 업데이트
     const uploadLabel = document.getElementById('bingo-upload-label');
     const uploadText = document.getElementById('bingo-upload-text');
     if (uploadLabel && uploadText) {
@@ -327,7 +329,6 @@ function renderBingo() {
         }
     }
 
-    // 배경 이미지 표시 여부
     if (bingoState.imageDataUrl) {
         bgImg.src = bingoState.imageDataUrl;
         bgImg.style.display = 'block';
@@ -340,9 +341,6 @@ function renderBingo() {
         board.classList.add('no-image');
     }
 
-    const maxDim = Math.max(bingoState.rows, bingoState.cols);
-    const fontSize = maxDim >= 8 ? '0.78rem' : maxDim >= 6 ? '0.95rem' : '1.2rem';
-
     grid.style.gridTemplateColumns = `repeat(${bingoState.cols}, 1fr)`;
     grid.style.gridTemplateRows = `repeat(${bingoState.rows}, 1fr)`;
     grid.classList.toggle('all-cleared', flippedCount === total && total > 0 && Boolean(bingoState.imageDataUrl));
@@ -350,15 +348,16 @@ function renderBingo() {
     const canEdit = !bingoState.isPlaying && window.state.isAdmin;
 
     grid.innerHTML = bingoState.cells.map((cell, idx) => {
+        const dynamicFont = calcDynamicBingoFontSize(cell.text, bingoState.rows, bingoState.cols);
+
         if (canEdit) {
             return `
                 <div class="bingo-cell">
-                    <input type="text"
-                           class="cell-input"
-                           style="font-size: ${fontSize};"
-                           value="${escapeHtml(cell.text)}"
-                           placeholder="${idx + 1}"
-                           oninput="updateBingoCellText(${idx}, this.value)">
+                    <div contenteditable="true"
+                         class="bingo-editable-cell"
+                         data-placeholder="${idx + 1}"
+                         style="font-size: ${dynamicFont};"
+                         oninput="handleBingoEditableInput(${idx}, this)">${escapeHtml(cell.text)}</div>
                 </div>
             `;
         }
@@ -366,7 +365,7 @@ function renderBingo() {
         return `
             <div class="bingo-cell ${cell.flipped ? 'flipped' : ''}"
                  onclick="handleBingoCellClick(${idx})">
-                <span class="cell-text" style="font-size: ${fontSize};">${escapeHtml(cell.text)}</span>
+                <span class="cell-text" style="font-size: ${dynamicFont}; word-break: keep-all; overflow-wrap: break-word; white-space: pre-wrap;">${escapeHtml(cell.text)}</span>
             </div>
         `;
     }).join('');

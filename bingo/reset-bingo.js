@@ -1,6 +1,5 @@
 const RESET_BINGO_STORAGE_KEY = 'ttorong_reset_bingo_v5';
 
-// 5x5 알파벳 순 기본 배치 (U/V 통합 + Z 포함)
 const RESET_ALPHABETS_25 = [
     'A', 'B', 'C', 'D', 'E',
     'F', 'G', 'H', 'I', 'J',
@@ -12,14 +11,14 @@ const RESET_ALPHABETS_25 = [
 let resetBingoState = {
     rows: 5,
     cols: 5,
-    isPlaying: false, // false: 칸 편집/세팅 모드, true: 빙고 진행 모드
+    isPlaying: false,
     letters: [...RESET_ALPHABETS_25],
     checked: Array(25).fill(false),
     accentColor: '#d64566',
     cellResetCount: 0,
     lineResetCount: 0,
     allResetCount: 0,
-    clearAt: null, // 100% 클리어 후 자동 초기화 예정 시각 (timestamp)
+    clearAt: null,
     prices: {
         cell: '100개',
         line: '500개',
@@ -29,6 +28,22 @@ let resetBingoState = {
 };
 
 let resetBingoTimer = null;
+
+/* 칸 크기와 글자 길이에 따라 자동으로 글씨 크기 계산 */
+function calcDynamicResetFontSize(text, rows, cols) {
+    const len = String(text || '').trim().length;
+    const maxDim = Math.max(rows || 5, cols || 5);
+    const dimScale = maxDim >= 8 ? 0.65 : maxDim >= 6 ? 0.82 : maxDim === 5 ? 0.95 : 1.05;
+
+    let baseRem = 1.3;
+    if (len >= 26) baseRem = 0.66;
+    else if (len >= 18) baseRem = 0.74;
+    else if (len >= 12) baseRem = 0.84;
+    else if (len >= 7) baseRem = 0.96;
+    else if (len >= 4) baseRem = 1.1;
+
+    return (baseRem * dimScale).toFixed(2) + 'rem';
+}
 
 function initResetBingo() {
     const saved = localStorage.getItem(RESET_BINGO_STORAGE_KEY);
@@ -64,7 +79,6 @@ function saveResetBingo() {
     localStorage.setItem(RESET_BINGO_STORAGE_KEY, JSON.stringify(resetBingoState));
 }
 
-/* 1분 경과 시 빙고판 자동 초기화 스케줄 체크 */
 function checkResetBingoAutoSchedule() {
     if (resetBingoTimer) {
         clearInterval(resetBingoTimer);
@@ -102,7 +116,7 @@ function addResetBingoLog(type, message) {
     const d = new Date();
     const timeStr = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
     resetBingoState.logs.unshift({
-        type, // 'open' | 'reset'
+        type,
         text: `[${timeStr}] ${message}`
     });
     if (resetBingoState.logs.length > 80) {
@@ -110,7 +124,6 @@ function addResetBingoLog(type, message) {
     }
 }
 
-/* 가로×세로 크기 변경 */
 function resizeResetBingoGrid(dim, val) {
     if (!window.state.isAdmin) return;
     const nextVal = Math.min(10, Math.max(2, parseInt(val) || 5));
@@ -131,7 +144,6 @@ function resizeResetBingoGrid(dim, val) {
     renderResetBingo();
 }
 
-/* 채우기 1: 숫자 랜덤 (1~100) */
 function fillResetBingoRandomNumbers() {
     if (!window.state.isAdmin) return;
     const total = resetBingoState.rows * resetBingoState.cols;
@@ -146,7 +158,6 @@ function fillResetBingoRandomNumbers() {
     renderResetBingo();
 }
 
-/* 채우기 2: 숫자 순서대로 (1~) */
 function fillResetBingoSequentialNumbers() {
     if (!window.state.isAdmin) return;
     const total = resetBingoState.rows * resetBingoState.cols;
@@ -156,7 +167,6 @@ function fillResetBingoSequentialNumbers() {
     renderResetBingo();
 }
 
-/* 채우기 3: 알파벳 순 (5x5일 땐 A~Z(U/V), 그 외 크기는 A, B, C...) */
 function fillResetBingoSequentialLetters() {
     if (!window.state.isAdmin) return;
     const total = resetBingoState.rows * resetBingoState.cols;
@@ -171,7 +181,6 @@ function fillResetBingoSequentialLetters() {
     renderResetBingo();
 }
 
-/* 채우기 4: 알파벳 랜덤 */
 function fillResetBingoRandomLetters() {
     if (!window.state.isAdmin) return;
     const total = resetBingoState.rows * resetBingoState.cols;
@@ -191,7 +200,6 @@ function fillResetBingoRandomLetters() {
     renderResetBingo();
 }
 
-/* 채우기 5: 커스텀 (직접 작성 모드 진입 및 칸 비우기) */
 function clearResetBingoForCustom() {
     if (!window.state.isAdmin) return;
     const total = resetBingoState.rows * resetBingoState.cols;
@@ -202,14 +210,14 @@ function clearResetBingoForCustom() {
     renderResetBingo();
 }
 
-/* 커스텀 칸 내용 실시간 수정 */
-function updateResetBingoCellText(idx, value) {
+function handleResetEditableInput(idx, el) {
     if (!window.state.isAdmin) return;
-    resetBingoState.letters[idx] = value;
+    const val = el.innerText.replace(/\r/g, '');
+    resetBingoState.letters[idx] = val;
+    el.style.fontSize = calcDynamicResetFontSize(val, resetBingoState.rows, resetBingoState.cols);
     saveResetBingo();
 }
 
-/* ▶ 빙고 시작 <-> ✏️ 칸 편집하기 전환 */
 function toggleResetBingoPlayMode() {
     if (!window.state.isAdmin) return;
     if (!resetBingoState.isPlaying) {
@@ -224,7 +232,6 @@ function toggleResetBingoPlayMode() {
     renderResetBingo();
 }
 
-/* 팔레트 색상 변경 */
 function setResetBingoAccentColor(hexColor) {
     if (!window.state.isAdmin) return;
     resetBingoState.accentColor = hexColor;
@@ -232,7 +239,6 @@ function setResetBingoAccentColor(hexColor) {
     renderResetBingo();
 }
 
-/* 100% 완성 시 CLEAR 배너 + 폭죽 연출 */
 function triggerResetBingoClearCelebration() {
     const boardWrap = document.getElementById('reset-board-wrap');
     if (boardWrap) {
@@ -268,7 +274,6 @@ function triggerResetBingoClearCelebration() {
     }
 }
 
-/* 칸 뒤집기 */
 function toggleResetBingoCell(idx) {
     if (window.state.isAdmin && !resetBingoState.isPlaying) return;
 
@@ -302,7 +307,6 @@ function toggleResetBingoCell(idx) {
     renderResetBingo();
 }
 
-/* 가로 1줄 리셋 */
 function resetBingoRow(rowIdx) {
     if (!window.state.isAdmin) return alert('관리자 로그인 후 줄 리셋을 실행할 수 있습니다.');
     if (!resetBingoState.isPlaying) return alert('먼저 [▶ 빙고 시작] 버튼을 눌러 진행 모드로 전환해주세요.');
@@ -326,7 +330,6 @@ function resetBingoRow(rowIdx) {
     renderResetBingo();
 }
 
-/* 세로 1줄 리셋 */
 function resetBingoCol(colIdx) {
     if (!window.state.isAdmin) return alert('관리자 로그인 후 줄 리셋을 실행할 수 있습니다.');
     if (!resetBingoState.isPlaying) return alert('먼저 [▶ 빙고 시작] 버튼을 눌러 진행 모드로 전환해주세요.');
@@ -351,7 +354,6 @@ function resetBingoCol(colIdx) {
     renderResetBingo();
 }
 
-/* 전체 리셋 (진행 중 후원 미션으로 전체 빙고판을 덮을 때) */
 function resetAllBingoBoard() {
     if (!window.state.isAdmin) return alert('관리자 로그인 후 전체 리셋을 실행할 수 있습니다.');
     if (!confirm('전체 리셋 후원을 적용해 빙고판을 모두 덮으시겠습니까?')) return;
@@ -366,7 +368,6 @@ function resetAllBingoBoard() {
     renderResetBingo();
 }
 
-/* 기록 초기화 및 재시작 */
 function restartResetBingoFresh() {
     if (!window.state.isAdmin) return;
     if (!confirm('누적 리셋 횟수, 로그, 빙고판을 모두 초기화하고 새로 시작하시겠습니까?')) return;
@@ -383,7 +384,6 @@ function restartResetBingoFresh() {
     renderResetBingo();
 }
 
-/* 우측 리셋 단가 입력 변경 */
 function updateResetPrice(key, value) {
     if (!window.state.isAdmin) return;
     resetBingoState.prices[key] = value;
@@ -404,9 +404,6 @@ function renderResetBingo() {
     const accent = resetBingoState.accentColor || '#d64566';
     const canEdit = isAdmin && !resetBingoState.isPlaying;
 
-    const maxDim = Math.max(rows, cols);
-    const baseFontSize = maxDim >= 8 ? '0.82rem' : maxDim >= 6 ? '1.05rem' : '1.3rem';
-
     let gridHtml = `<div class="reset-corner-badge">줄 리셋</div>`;
     for (let c = 0; c < cols; c++) {
         gridHtml += `
@@ -426,28 +423,28 @@ function renderResetBingo() {
             const idx = r * cols + c;
             const label = resetBingoState.letters[idx] ?? '';
             const isFlipped = resetBingoState.checked[idx];
+            const dynamicFont = calcDynamicResetFontSize(label, rows, cols);
 
             if (canEdit) {
                 gridHtml += `
                     <div class="reset-card editing">
-                        <input type="text"
-                               class="reset-cell-edit-input"
-                               style="font-size: ${label.length >= 4 ? '0.85rem' : baseFontSize};"
-                               value="${escapeHtml(label)}"
-                               placeholder="${idx + 1}"
-                               oninput="updateResetBingoCellText(${idx}, this.value)">
+                        <div contenteditable="true"
+                             class="bingo-editable-cell"
+                             data-placeholder="${idx + 1}"
+                             style="font-size: ${dynamicFont};"
+                             oninput="handleResetEditableInput(${idx}, this)">${escapeHtml(label)}</div>
                     </div>
                 `;
             } else {
-                const dynamicFont = label.length >= 5 ? '0.8rem' : label.length >= 3 ? '1.02rem' : baseFontSize;
+                const backFont = calcDynamicResetFontSize(label, rows + 1, cols + 1);
                 gridHtml += `
                     <div class="reset-card ${isFlipped ? 'flipped' : ''}" onclick="toggleResetBingoCell(${idx})">
                         <div class="reset-card-inner">
-                            <div class="reset-card-front" style="font-size: ${dynamicFont}; padding: 4px; word-break: keep-all; text-align: center; line-height: 1.2;">
+                            <div class="reset-card-front" style="font-size: ${dynamicFont}; padding: 4px; word-break: keep-all; overflow-wrap: break-word; white-space: pre-wrap; text-align: center; line-height: 1.2;">
                                 ${escapeHtml(label)}
                             </div>
                             <div class="reset-card-back">
-                                <span class="back-letter" style="font-size: ${label.length >= 4 ? '0.82rem' : '1.15rem'}; padding: 0 4px; word-break: keep-all; text-align: center; line-height: 1.15;">
+                                <span class="back-letter" style="font-size: ${backFont}; padding: 0 4px; word-break: keep-all; overflow-wrap: break-word; white-space: pre-wrap; text-align: center; line-height: 1.15;">
                                     ${escapeHtml(label)}
                                 </span>
                                 <span class="back-check">✔ 완료</span>
@@ -477,7 +474,6 @@ function renderResetBingo() {
         : `<div style="text-align:center; color:var(--text-muted); font-size:0.76rem; padding:24px 8px;">아직 기록된 로그가 없습니다.</div>`;
 
     container.innerHTML = `
-        <!-- 관리자 전용 상단 세팅 컨트롤 바 -->
         ${isAdmin ? `
             <section class="panel bingo-controls topbar-hide-obs">
                 <div class="bingo-control-row">
@@ -522,7 +518,6 @@ function renderResetBingo() {
         ` : ''}
 
         <div class="reset-layout-3col" style="--reset-accent: ${accent};">
-            <!-- [좌측] 누적 리셋 상태창 + 스크롤 로그 -->
             <aside class="panel reset-side-panel">
                 <div class="reset-stat-box">
                     <div class="reset-stat-title">TOTAL RESETS (누적 리셋)</div>
@@ -555,7 +550,6 @@ function renderResetBingo() {
                 </div>
             </aside>
 
-            <!-- [중앙] 가변 크기 리셋 빙고판 -->
             <section class="panel reset-center-panel">
                 <div class="bingo-progress-header">
                     <div class="bingo-progress-info">
@@ -591,7 +585,6 @@ function renderResetBingo() {
                 </div>
             </section>
 
-            <!-- [우측] 선명한 컬러 리셋 단가 메뉴판 -->
             <aside class="panel reset-side-panel">
                 <div class="reset-price-header">
                     <span style="font-size: 0.95rem; font-weight: 900;">🎈 리셋 단가표</span>
