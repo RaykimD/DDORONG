@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>또롱쓰 시참 관리 & 미션 시트지 사이트</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=7">
+</head>
+
+<body>
+    <!-- ================= [0] 5초 로딩 인트로 화면 ================= -->
+    <div id="intro-overlay" class="intro-overlay">
+        <div class="intro-stage">
+            <!-- 좌측 캐릭터 -->
+            <div class="intro-char-wrap char-left">
+                <img src="assets/char1.png" alt="또롱쓰 캐릭터 1" class="intro-char-img" style="opacity: 0; transition: opacity 0.25s ease;" onerror="this.style.display='none'">
+            </div>
+
+            <!-- 중앙 타이틀 및 5초 로딩 바 -->
+            <div class="intro-center">
+                <div class="intro-badge">DDORONGS CONTENT HUB</div>
+                <h1 class="intro-title">
+                    <span>또롱쓰 시참 관리</span>
+                    <span class="intro-amp">&</span>
+                    <span>미션 시트지 사이트</span>
+                </h1>
+
+                <div class="intro-loader-wrap">
+                    <div class="intro-loader-track">
+                        <div class="intro-loader-fill" id="intro-loader-fill"></div>
+                    </div>
+                    <div class="intro-loader-text" id="intro-loader-text">시스템 및 데이터 불러오는 중... 0%</div>
+                </div>
+            </div>
+
+            <!-- 우측 캐릭터 -->
+            <div class="intro-char-wrap char-right">
+                <img src="assets/char2.png" alt="또롱쓰 캐릭터 2" class="intro-char-img" style="opacity: 0; transition: opacity 0.25s ease;" onerror="this.style.display='none'">
+            </div>
+        </div>
+
+        <footer class="intro-footer">Made by. 김쨔응</footer>
+    </div>
+
+    <!-- ================= 상단 공통 네비게이션 ================= -->
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand-group">
+                <div class="brand" onclick="switchMainTab('home')" style="cursor: pointer;" title="첫 메뉴 화면으로 이동">
+                    <div class="brand-badge">DDR</div>
+                    <div>
+                        <div class="brand-title">또롱쓰 시참 & 미션 센터</div>
+                        <div class="sync-status">
+                            <span class="sync-dot local" id="sync-dot"></span>
+                            <span id="sync-label">로컬 저장 모드 (클라우드 연결 대기)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 메인 탭 전환 -->
+                <nav class="main-tabs topbar-hide-obs">
+                    <button class="tab-btn active" id="tab-btn-home" onclick="switchMainTab('home')">🏠 홈 메뉴</button>
+                    <button class="tab-btn" id="tab-btn-squad" onclick="switchMainTab('squad')">⏱ 시참 관리</button>
+                    <button class="tab-btn" id="tab-btn-mission" onclick="switchMainTab('mission')">📋 미션 시트지</button>
+                    <button class="tab-btn" id="tab-btn-stats" onclick="switchMainTab('stats')">📊 시참 데이터</button>
+                </nav>
+            </div>
+
+            <div class="top-actions">
+                <button class="btn btn-obs" id="obs-toggle-btn" onclick="toggleObsMode()" title="방송 송출 영역만 남깁니다">
+                    📺 송출 뷰
+                </button>
+                <button class="btn topbar-hide-obs" id="theme-btn" onclick="toggleTheme()">
+                    🌙 다크
+                </button>
+                <button class="btn topbar-hide-obs" onclick="openBackupModal()">
+                    📦 백업/복원
+                </button>
+                <button class="btn btn-primary topbar-hide-obs" id="auth-btn" onclick="handleAuthClick()">
+                    🔐 관리자 로그인
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= [홈] 첫 입장 메뉴 선택 로비 ================= -->
+    <main class="lobby-workspace" id="view-home">
+        <div class="lobby-hero panel">
+            <div class="lobby-center-content">
+                <span class="bingo-badge">WELCOME TO DDORONG HUB</span>
+                <h2 class="lobby-title">또롱쓰 시참 관리 & 미션 시트지 사이트</h2>
+                <p class="lobby-desc">원하시는 메뉴를 선택해 실시간 시참 현황과 방송 미션 시트를 확인하세요.</p>
+
+                <div class="lobby-menu-grid">
+                    <div class="lobby-card" onclick="switchMainTab('squad')">
+                        <div class="lobby-card-icon">⏱</div>
+                        <div class="lobby-card-title">시참 관리</div>
+                        <div class="lobby-card-sub">실시간 LIVE PARTY 대기열, 남은 시간, 로테 및 고정 4시간 현황 확인</div>
+                    </div>
+
+                    <div class="lobby-card" onclick="switchMainTab('mission')">
+                        <div class="lobby-card-icon">📋</div>
+                        <div class="lobby-card-title">미션 시트지</div>
+                        <div class="lobby-card-sub">이미지 빙고 · 5×5 알파벳 리셋빙고 · 10×10 폭탄빙고 및 방송 내기</div>
+                    </div>
+
+                    <div class="lobby-card" onclick="switchMainTab('stats')">
+                        <div class="lobby-card-icon">📊</div>
+                        <div class="lobby-card-title">시참 데이터</div>
+                        <div class="lobby-card-sub">시청자 닉네임 검색으로 본인 보유 시간 및 최근 플레이 로그 조회</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="lobby-credit">Made by. 김쨔응</div>
+    </main>
+
+    <!-- ================= [탭 1] 시참 관리 화면 ================= -->
+    <main class="workspace" id="view-squad" style="display: none;">
+        <section class="panel roster-column">
+            <div class="roster-header">
+                <div class="search-box">
+                    <span>🔍</span>
+                    <input type="text" id="search-input" placeholder="시청자 닉네임 검색 후 바로 START..." oninput="renderRoster()">
+                </div>
+                <div class="filter-group">
+                    <select class="clean-select" id="sort-select" onchange="renderRoster()">
+                        <option value="recent">최근 활동 순</option>
+                        <option value="time">남은 시간 많은 순</option>
+                        <option value="name">닉네임 가나다 순</option>
+                    </select>
+                    <span class="muted-count" id="roster-count">총 0명</span>
+                </div>
+            </div>
+
+            <div class="quick-add-bar" id="quick-add-bar" style="display: none;">
+                <input type="text" id="new-name" placeholder="추가할 시청자 닉네임" style="flex: 1; min-width: 150px;"
+                       onkeydown="if(event.key==='Enter') addNewViewer()">
+                <input type="number" id="new-hours" placeholder="시간(h)" value="1" min="0" max="999" style="width: 82px; text-align: center;">
+                <button class="btn btn-rose" onclick="addNewViewer()">+ 시청자 추가</button>
+            </div>
+
+            <div class="roster-table-wrap">
+                <table class="roster-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 105px;">상태</th>
+                            <th>시청자 닉네임</th>
+                            <th>남은 시간</th>
+                            <th>관리</th>
+                            <th style="width: 52px; text-align: right;">삭제</th>
+                        </tr>
+                    </thead>
+                    <tbody id="roster-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <aside class="squad-panel">
+            <div class="squad-header">
+                <div class="squad-title">🎯 LIVE PARTY</div>
+                <span class="squad-count" id="squad-count-badge">참여 0 / 3</span>
+            </div>
+            <div id="squad-slots-container"></div>
+        </aside>
+    </main>
+
+    <!-- ================= [탭 2] 미션 시트지 화면 ================= -->
+    <main class="mission-workspace" id="view-mission" style="display: none;">
+        <!-- [미션 선택 로비] 4개 박스형 버튼 카드 -->
+        <section id="mission-hub-selector" class="panel mission-hub-panel">
+            <div style="margin-bottom: 18px;">
+                <span class="bingo-badge">MISSION SHEETS</span>
+                <h3 style="font-size: 1.2rem; font-weight: 900; margin-top: 8px;">진행할 미션 시트지를 선택하세요</h3>
+                <p style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 4px;">
+                    컨텐츠를 선택하면 해당 시트지로 이동합니다. (세팅은 관리자 전용, 칸 선택은 참여자 공용)
+                </p>
+            </div>
+
+            <div class="mission-select-grid">
+                <div class="mission-select-card" onclick="openMissionSheet('bingo')">
+                    <div class="mission-card-num">01</div>
+                    <div class="mission-card-icon">🎯</div>
+                    <div class="mission-card-title">기본 빙고</div>
+                    <div class="mission-card-desc">커스텀 칸 채우기 및 배경 이미지 뒤집기 빙고</div>
+                </div>
+
+                <div class="mission-select-card" onclick="openMissionSheet('reset')">
+                    <div class="mission-card-num">02</div>
+                    <div class="mission-card-icon">🔄</div>
+                    <div class="mission-card-title">리셋 빙고</div>
+                    <div class="mission-card-desc">5×5 알파벳(A~Z, U/V) 3D 뒤집기 및 가로·세로줄 리셋</div>
+                </div>
+
+                <div class="mission-select-card" onclick="openMissionSheet('bomb')">
+                    <div class="mission-card-num">03</div>
+                    <div class="mission-card-icon">💣</div>
+                    <div class="mission-card-title">폭탄 빙고</div>
+                    <div class="mission-card-desc">10×10 십자(+) 폭발 범위 및 실시간 설치·해제 로그</div>
+                </div>
+
+                <div class="mission-select-card" onclick="openMissionSheet('wallkill')">
+                    <div class="mission-card-num">04</div>
+                    <div class="mission-card-icon">🔫</div>
+                    <div class="mission-card-title">벽킬딜</div>
+                    <div class="mission-card-desc">라운드별 킬·딜·데스·치킨 점수 및 목표 달성률 시트</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- [미션 시트 활성 뷰] 상단 뒤로가기 + 빠른 전환 바 -->
+        <div id="mission-active-wrapper" style="display: none; flex-direction: column; gap: 16px;">
+            <div class="mission-subnav topbar-hide-obs">
+                <button class="btn btn-sm" onclick="backToMissionHub()" style="font-weight: 800;">
+                    ← 미션 목록
+                </button>
+                <button class="subtab-btn" id="subtab-btn-bingo" onclick="openMissionSheet('bingo')">
+                    🎯 기본 빙고
+                </button>
+                <button class="subtab-btn" id="subtab-btn-reset" onclick="openMissionSheet('reset')">
+                    🔄 리셋 빙고
+                </button>
+                <button class="subtab-btn" id="subtab-btn-bomb" onclick="openMissionSheet('bomb')">
+                    💣 폭탄 빙고
+                </button>
+                <button class="subtab-btn" id="subtab-btn-wallkill" onclick="openMissionSheet('wallkill')">
+                    🔫 벽킬딜
+                </button>
+            </div>
+
+            <!-- [서브 1] 기본 이미지 뒤집기 빙고 -->
+            <div id="mission-panel-bingo" class="mission-subpanel">
+                <section class="panel bingo-controls topbar-hide-obs admin-only-block" style="display: none;">
+                    <div class="bingo-control-row">
+                        <div class="control-unit">
+                            <label>가로(열)</label>
+                            <select class="clean-select" id="bingo-cols" onchange="resizeBingoGrid()"></select>
+                        </div>
+                        <div class="control-unit">
+                            <label>세로(행)</label>
+                            <select class="clean-select" id="bingo-rows" onchange="resizeBingoGrid()"></select>
+                        </div>
+
+                        <div class="control-divider"></div>
+
+                        <div class="control-unit">
+                            <label>칸 채우기 (설정 후 시작 버튼 클릭)</label>
+                            <div class="btn-group">
+                                <button class="btn btn-sm" onclick="fillBingoRandomNumbers()">🎲 숫자 랜덤 (1~100)</button>
+                                <button class="btn btn-sm" onclick="fillBingoSequentialNumbers()">🔢 숫자 순서대로 (1~)</button>
+                                <button class="btn btn-sm" onclick="fillBingoRandomLetters()">🔤 알파벳 랜덤 (A~Z)</button>
+                                <button class="btn btn-sm" onclick="clearBingoTexts()">✏️ 커스텀 초기화</button>
+                            </div>
+                        </div>
+
+                        <div class="control-divider"></div>
+
+                        <div class="control-unit">
+                            <label>타일 색상 팔레트 (기본: 옅은 분홍)</label>
+                            <div class="bingo-palette-group">
+                                <button type="button" class="palette-swatch" style="background:#ffe4ec;" onclick="setBingoTileColor('#ffe4ec')" title="옅은 분홍 (기본)"></button>
+                                <button type="button" class="palette-swatch" style="background:#fff3cd;" onclick="setBingoTileColor('#fff3cd')" title="옅은 노랑"></button>
+                                <button type="button" class="palette-swatch" style="background:#e0f2fe;" onclick="setBingoTileColor('#e0f2fe')" title="옅은 하늘"></button>
+                                <button type="button" class="palette-swatch" style="background:#dcfce7;" onclick="setBingoTileColor('#dcfce7')" title="옅은 연두"></button>
+                                <button type="button" class="palette-swatch" style="background:#f3e8ff;" onclick="setBingoTileColor('#f3e8ff')" title="옅은 보라"></button>
+                                <button type="button" class="palette-swatch" style="background:#ffffff;" onclick="setBingoTileColor('#ffffff')" title="화이트"></button>
+                                <input type="color" id="bingo-tile-color-picker" value="#ffe4ec" onchange="setBingoTileColor(this.value)" title="직접 색상 선택" class="palette-color-input">
+                            </div>
+                        </div>
+
+                        <div class="control-divider"></div>
+
+                        <div class="control-unit">
+                            <label>배경 이미지 & 진행 제어</label>
+                            <div class="btn-group">
+                                <label class="btn btn-sm btn-gold" id="bingo-upload-label" style="cursor: pointer;">
+                                    <span id="bingo-upload-text">🖼️ 이미지 파일 선택</span>
+                                    <input type="file" id="bingo-image-input" accept=".gif,.jpg,.jpeg,.png,.webp,image/*" style="display: none;" onchange="handleBingoImageUpload(event)">
+                                </label>
+                                <button class="btn btn-sm btn-rose" id="bingo-mode-btn" onclick="toggleBingoPlayMode()">
+                                    ▶ 빙고 시작
+                                </button>
+                                <button class="btn btn-sm" style="color: var(--pubg-red); border-color: rgba(220,38,38,0.3);" onclick="resetBingoAll()">
+                                    🔄 전체 초기화
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="panel bingo-stage">
+                    <div class="bingo-progress-header">
+                        <div class="bingo-progress-info">
+                            <span class="bingo-counts" id="bingo-count-text">뒤집힌 칸 0 / 16 (남은 칸 16)</span>
+                        </div>
+                        <span class="bingo-percent" id="bingo-percent-text">0%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="bingo-progress-bar" style="width: 0%;"></div>
+                    </div>
+
+                    <div class="bingo-board-wrapper">
+                        <div class="bingo-board" id="bingo-board">
+                            <img id="bingo-bg-image" class="bingo-bg-image" alt="" style="display: none;">
+                            <div class="bingo-grid" id="bingo-grid"></div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- [서브 2] 리셋 빙고 컨테이너 -->
+            <div id="mission-panel-reset" class="mission-subpanel" style="display: none;"></div>
+
+            <!-- [서브 3] 폭탄 빙고 컨테이너 -->
+            <div id="mission-panel-bomb" class="mission-subpanel" style="display: none;"></div>
+
+            <!-- [서브 4] 벽킬딜 컨테이너 -->
+            <div id="mission-panel-wallkill" class="mission-subpanel" style="display: none;"></div>
+        </div>
+    </main>
+
+    <!-- ================= [탭 3] 시참 데이터 조회 화면 ================= -->
+    <main class="mission-workspace" id="view-stats" style="display: none;">
+        <section class="panel" style="padding: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+                <div>
+                    <h3 style="font-size: 1.05rem; font-weight: 800;">📊 시청자 시참 보유 시간 및 이력 조회</h3>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">
+                        본인 닉네임을 검색하면 남은 시간과 충전·플레이 기록을 확인할 수 있습니다.
+                    </p>
+                </div>
+                <div class="search-box" style="max-width: 280px;">
+                    <span>🔍</span>
+                    <input type="text" id="stats-search-input" placeholder="내 닉네임 검색..." oninput="renderStatsView()">
+                </div>
+            </div>
+            <div id="stats-list-container" class="stats-grid"></div>
+        </section>
+    </main>
+
+    <!-- 우측 상세 시간 편집 드로어 -->
+    <div class="drawer-backdrop" id="drawer-backdrop" onclick="closeDrawer()"></div>
+    <div class="drawer" id="detail-drawer">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="font-size: 1.05rem; font-weight: 800;">⏱ 남은 시간 및 상세 편집</h3>
+            <button class="btn btn-sm" onclick="closeDrawer()">✕ 닫기</button>
+        </div>
+
+        <div class="drawer-section">
+            <label>닉네임 수정</label>
+            <div style="display: flex; gap: 6px;">
+                <input type="text" id="edit-name" class="drawer-input">
+                <button class="btn btn-primary btn-sm admin-only" onclick="saveEditedName()">저장</button>
+            </div>
+        </div>
+
+        <div class="drawer-section">
+            <label>남은 시간 전체 편집 (시 : 분 : 초)</label>
+            <div class="time-edit-grid">
+                <div>
+                    <div class="mini-label">시간</div>
+                    <input type="number" id="edit-h" min="0" max="999">
+                </div>
+                <div>
+                    <div class="mini-label">분</div>
+                    <input type="number" id="edit-m" min="0" max="59">
+                </div>
+                <div>
+                    <div class="mini-label">초</div>
+                    <input type="number" id="edit-s" min="0" max="59">
+                </div>
+            </div>
+            <div style="display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap;" class="admin-only">
+                <button class="btn btn-sm btn-gold" onclick="adjustDrawerMinutes(10)">+10분</button>
+                <button class="btn btn-sm btn-gold" onclick="adjustDrawerMinutes(30)">+30분</button>
+                <button class="btn btn-sm" onclick="adjustDrawerMinutes(-10)">-10분</button>
+                <button class="btn btn-sm btn-rose" style="margin-left: auto;" onclick="saveEditedTime()">시간 적용</button>
+            </div>
+        </div>
+
+        <div class="drawer-section" style="flex: 1; display: flex; flex-direction: column; min-height: 0;">
+            <label>📝 시간 충전 및 플레이 기록</label>
+            <div class="log-list" id="drawer-logs"></div>
+        </div>
+
+        <button class="btn admin-only" style="border-color: rgba(220,38,38,0.35); color: var(--pubg-red); justify-content: center;" onclick="openDeleteModal(window.state.selectedId)">
+            ✕ 이 시청자 삭제
+        </button>
+    </div>
+
+    <!-- 삭제 확인 모달 -->
+    <div class="modal" id="delete-modal">
+        <div class="modal-box" style="text-align: center;">
+            <div class="delete-icon-circle">✕</div>
+            <h3 id="delete-modal-message" style="font-size: 1.02rem; line-height: 1.45; margin-bottom: 8px;">
+                시청자의 데이터를 삭제하시겠습니까?
+            </h3>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 20px;">
+                삭제된 보유 시간과 플레이 기록은 복구할 수 없습니다.
+            </p>
+            <div style="display: flex; gap: 8px; justify-content: center;">
+                <button class="btn" style="flex: 1;" onclick="closeModal('delete-modal')">취소</button>
+                <button class="btn btn-danger" style="flex: 1;" onclick="confirmDeleteViewer()">삭제</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 관리자 로그인 모달 -->
+    <div class="modal" id="login-modal">
+        <div class="modal-box">
+            <h3>🔐 관리자 로그인</h3>
+            <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 12px;">
+                한 번 로그인하면 로그아웃을 누르기 전까지 이 PC에서 자동 유지됩니다.
+            </p>
+            <input type="password" id="admin-pw-input" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter') submitLogin()">
+            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                <button class="btn" onclick="closeModal('login-modal')">취소</button>
+                <button class="btn btn-primary" onclick="submitLogin()">로그인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 백업/복원 모달 -->
+    <div class="modal" id="backup-modal">
+        <div class="modal-box">
+            <h3>📦 데이터 백업 / 복원</h3>
+            <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 12px;">
+                이전 버전 백업 <b>.json 파일</b>을 불러오거나 현재 명단을 파일로 저장합니다.
+            </p>
+            <input type="file" id="import-file" accept=".json" onchange="importJsonFile(event)">
+            <div style="display: flex; justify-content: space-between; gap: 8px; margin-top: 8px;">
+                <button class="btn btn-gold" onclick="exportJsonFile()">📥 현재 데이터 백업</button>
+                <button class="btn" onclick="closeModal('backup-modal')">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 시청자 메모 모달 -->
+    <div class="modal" id="memo-modal">
+        <div class="modal-box">
+            <h3 id="memo-modal-title">📝 시청자 메모</h3>
+            <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 10px;">
+                디코 닉네임, 후원 미션 내용, 특이사항 등을 자유롭게 기록하세요.
+            </p>
+            <textarea id="viewer-memo-input" class="memo-textarea" rows="4" placeholder="예: 디코닉 '또롱쓰#1004'"></textarea>
+            <div style="display: flex; justify-content: space-between; gap: 8px; margin-top: 12px;">
+                <button class="btn btn-sm" style="color: var(--pubg-red);" onclick="clearViewerMemo()">내용 비우기</button>
+                <div style="display: flex; gap: 8px;">
+                    <button class="btn" onclick="closeModal('memo-modal')">취소</button>
+                    <button class="btn btn-primary" onclick="saveViewerMemo()">저장</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 시청자 전용 시참 데이터 상세 조회 모달 -->
+    <div class="modal" id="stats-detail-modal" onclick="if(event.target===this) closeModal('stats-detail-modal')">
+        <div class="modal-box stats-modal-box">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px;">
+                <div>
+                    <div style="font-size: 0.74rem; font-weight: 800; color: var(--text-muted); margin-bottom: 2px;">시청자 시참 상세 정보</div>
+                    <h3 id="stats-modal-name" style="margin: 0; font-size: 1.2rem; font-weight: 900;">닉네임</h3>
+                </div>
+                <button class="btn btn-sm" onclick="closeModal('stats-detail-modal')">✕ 닫기</button>
+            </div>
+
+            <div class="stats-modal-time-box">
+                <span style="font-size: 0.78rem; font-weight: 700; color: var(--text-secondary);">현재 남은 시간</span>
+                <span id="stats-modal-time" class="time-mono" style="font-size: 1.35rem; color: var(--rose-point);">00:00:00</span>
+            </div>
+
+            <div style="font-size: 0.8rem; font-weight: 800; color: var(--text-secondary); margin: 14px 0 8px;">
+                📝 시간 충전 및 플레이 기록
+            </div>
+            <div class="stats-modal-logs" id="stats-modal-logs"></div>
+        </div>
+    </div>
+
+    <!-- Firebase 동기화 모듈 -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "",
+            authDomain: "",
+            projectId: "",
+            storageBucket: "",
+            messagingSenderId: "",
+            appId: ""
+        };
+
+        let docRef = null;
+        let isRemoteUpdate = false;
+
+        if (firebaseConfig.apiKey && firebaseConfig.projectId) {
+            try {
+                const app = initializeApp(firebaseConfig);
+                const db = getFirestore(app);
+                docRef = doc(db, "ttorong_squad", "live_state_v3");
+
+                document.getElementById('sync-dot').classList.remove('local');
+                document.getElementById('sync-label').textContent = '실시간 클라우드 동기화 연결됨';
+
+                onSnapshot(docRef, (snapshot) => {
+                    if (snapshot.exists()) {
+                        const data = snapshot.data();
+                        if (Array.isArray(data.viewers)) {
+                            isRemoteUpdate = true;
+                            window.state.viewers = data.viewers;
+                            window.renderAll();
+                            isRemoteUpdate = false;
+                        }
+                    }
+                });
+            } catch (err) {
+                console.error("Firebase 연결 오류:", err);
+            }
+        }
+
+        window.pushToCloud = async function (viewersData) {
+            localStorage.setItem('ttorong_squad_v3', JSON.stringify(viewersData));
+            if (docRef && !isRemoteUpdate) {
+                try {
+                    await setDoc(docRef, { viewers: viewersData, updatedAt: Date.now() });
+                } catch (err) {
+                    console.error("클라우드 저장 실패:", err);
+                }
+            }
+        };
+    </script>
+
+    <!-- 기능별 분리 스크립트 -->
+    <script src="squad.js?v=13"></script>
+    <script src="bingo/bingo.js?v=13"></script>
+    <script src="bingo/reset-bingo.js?v=13"></script>
+    <script src="bingo/bomb-bingo.js?v=13"></script>
+    <script src="bingo/wall-kill.js?v=13"></script>
+</body>
+
+</html>
