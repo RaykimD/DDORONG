@@ -8,11 +8,15 @@ const RESET_ALPHABETS_25 = [
     'U/V', 'W', 'X', 'Y', 'Z'
 ];
 
+function createDefaultResetNumbers25() {
+    return Array.from({ length: 25 }, (_, i) => String(i + 1));
+}
+
 let resetBingoState = {
     rows: 5,
     cols: 5,
     isPlaying: false,
-    letters: [...RESET_ALPHABETS_25],
+    letters: createDefaultResetNumbers25(),
     checked: Array(25).fill(false),
     accentColor: '#d64566',
     cellResetCount: 0,
@@ -45,6 +49,15 @@ function calcDynamicResetFontSize(text, rows, cols) {
     return (baseRem * dimScale).toFixed(2) + 'rem';
 }
 
+/* 5x5 + 숫자 1~25 기본 판으로 초기화하는 공통 헬퍼 */
+function resetBoardToDefault5x5Numbers() {
+    resetBingoState.rows = 5;
+    resetBingoState.cols = 5;
+    resetBingoState.letters = createDefaultResetNumbers25();
+    resetBingoState.checked = Array(25).fill(false);
+    resetBingoState.clearAt = null;
+}
+
 function initResetBingo() {
     const saved = localStorage.getItem(RESET_BINGO_STORAGE_KEY);
     if (saved) {
@@ -60,9 +73,9 @@ function initResetBingo() {
 
     const total = (resetBingoState.rows || 5) * (resetBingoState.cols || 5);
     if (!Array.isArray(resetBingoState.letters) || resetBingoState.letters.length !== total) {
-        resetBingoState.letters = total === 25
-            ? [...RESET_ALPHABETS_25]
-            : Array.from({ length: total }, (_, i) => String(i + 1));
+        resetBingoState.rows = 5;
+        resetBingoState.cols = 5;
+        resetBingoState.letters = createDefaultResetNumbers25();
     }
     if (!Array.isArray(resetBingoState.checked) || resetBingoState.checked.length !== total) {
         resetBingoState.checked = Array(total).fill(false);
@@ -86,10 +99,8 @@ function checkResetBingoAutoSchedule() {
     }
     if (!resetBingoState.clearAt) return;
 
-    const total = resetBingoState.rows * resetBingoState.cols;
     if (Date.now() >= resetBingoState.clearAt) {
-        resetBingoState.checked = Array(total).fill(false);
-        resetBingoState.clearAt = null;
+        resetBoardToDefault5x5Numbers();
         saveResetBingo();
         renderResetBingo();
         return;
@@ -98,14 +109,13 @@ function checkResetBingoAutoSchedule() {
     resetBingoTimer = setInterval(() => {
         const remainSec = Math.ceil((resetBingoState.clearAt - Date.now()) / 1000);
         const cdEl = document.getElementById('reset-clear-countdown');
-        if (cdEl) cdEl.textContent = `${Math.max(0, remainSec)}초 후 빙고판이 자동 초기화됩니다...`;
+        if (cdEl) cdEl.textContent = `${Math.max(0, remainSec)}초 후 5×5 기본 판으로 초기화됩니다...`;
 
         if (remainSec <= 0) {
             clearInterval(resetBingoTimer);
             resetBingoTimer = null;
-            resetBingoState.checked = Array(total).fill(false);
-            resetBingoState.clearAt = null;
-            addResetBingoLog('reset', '1분 경과 자동 판 초기화 완료');
+            resetBoardToDefault5x5Numbers();
+            addResetBingoLog('reset', '1분 경과 자동 5×5 (1~25) 초기화 완료');
             saveResetBingo();
             renderResetBingo();
         }
@@ -135,9 +145,7 @@ function resizeResetBingoGrid(dim, val) {
     resetBingoState.clearAt = null;
     checkResetBingoAutoSchedule();
 
-    resetBingoState.letters = total === 25
-        ? [...RESET_ALPHABETS_25]
-        : Array.from({ length: total }, (_, idx) => String(idx + 1));
+    resetBingoState.letters = Array.from({ length: total }, (_, idx) => String(idx + 1));
     resetBingoState.checked = Array(total).fill(false);
 
     saveResetBingo();
@@ -249,7 +257,7 @@ function triggerResetBingoClearCelebration() {
         banner.className = 'bingo-clear-banner';
         banner.innerHTML = `
             <div class="bingo-clear-badge">🎉 CLEAR! 🎉</div>
-            <div class="bingo-clear-sub" id="reset-clear-countdown">60초 후 빙고판이 자동 초기화됩니다...</div>
+            <div class="bingo-clear-sub" id="reset-clear-countdown">60초 후 5×5 기본 판으로 초기화됩니다...</div>
         `;
         boardWrap.appendChild(banner);
     }
@@ -368,16 +376,16 @@ function resetAllBingoBoard() {
     renderResetBingo();
 }
 
+/* 기록 초기화 및 재시작 -> 5x5 크기 + 숫자 1~25 기본 세팅으로 완전 초기화 */
 function restartResetBingoFresh() {
     if (!window.state.isAdmin) return;
-    if (!confirm('누적 리셋 횟수, 로그, 빙고판을 모두 초기화하고 새로 시작하시겠습니까?')) return;
+    if (!confirm('누적 리셋 횟수, 로그, 빙고판을 모두 초기화하고 5×5 (1~25) 기본 세팅으로 새로 시작하시겠습니까?')) return;
 
-    const total = resetBingoState.rows * resetBingoState.cols;
-    resetBingoState.checked = Array(total).fill(false);
+    resetBingoState.isPlaying = false;
+    resetBoardToDefault5x5Numbers();
     resetBingoState.cellResetCount = 0;
     resetBingoState.lineResetCount = 0;
     resetBingoState.allResetCount = 0;
-    resetBingoState.clearAt = null;
     resetBingoState.logs = [];
     checkResetBingoAutoSchedule();
     saveResetBingo();

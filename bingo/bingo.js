@@ -1,8 +1,8 @@
 const BINGO_STORAGE_KEY = 'ttorong_bingo_v2';
 
 let bingoState = {
-    rows: 4,
-    cols: 4,
+    rows: 5,
+    cols: 5,
     isPlaying: false,
     tileColor: '#ffe4ec',
     imageDataUrl: null,
@@ -10,10 +10,12 @@ let bingoState = {
     cells: []
 };
 
+let bingoClearResetTimer = null;
+
 /* 칸 크기와 글자 길이에 따라 자동으로 글씨 크기 계산 */
 function calcDynamicBingoFontSize(text, rows, cols) {
     const len = String(text || '').trim().length;
-    const maxDim = Math.max(rows || 4, cols || 4);
+    const maxDim = Math.max(rows || 5, cols || 5);
     const dimScale = maxDim >= 8 ? 0.65 : maxDim >= 6 ? 0.82 : maxDim === 5 ? 0.92 : 1.0;
 
     let baseRem = 1.25;
@@ -26,6 +28,13 @@ function calcDynamicBingoFontSize(text, rows, cols) {
     return (baseRem * dimScale).toFixed(2) + 'rem';
 }
 
+function createDefaultBingoCells25() {
+    return Array.from({ length: 25 }, (_, idx) => ({
+        text: String(idx + 1),
+        flipped: false
+    }));
+}
+
 function initBingo() {
     const saved = localStorage.getItem(BINGO_STORAGE_KEY);
     if (saved) {
@@ -35,12 +44,11 @@ function initBingo() {
         } catch (e) {}
     }
 
-    const total = bingoState.rows * bingoState.cols;
+    const total = (bingoState.rows || 5) * (bingoState.cols || 5);
     if (!Array.isArray(bingoState.cells) || bingoState.cells.length !== total) {
-        bingoState.cells = Array.from({ length: total }, (_, idx) => ({
-            text: String(idx + 1),
-            flipped: false
-        }));
+        bingoState.rows = 5;
+        bingoState.cols = 5;
+        bingoState.cells = createDefaultBingoCells25();
     }
 
     populateBingoSizeSelects();
@@ -85,8 +93,8 @@ function setBingoTileColor(hexColor) {
 
 function resizeBingoGrid() {
     if (!window.state.isAdmin) return;
-    const cols = parseInt(document.getElementById('bingo-cols').value) || 4;
-    const rows = parseInt(document.getElementById('bingo-rows').value) || 4;
+    const cols = parseInt(document.getElementById('bingo-cols').value) || 5;
+    const rows = parseInt(document.getElementById('bingo-rows').value) || 5;
     const total = cols * rows;
 
     bingoState.cols = cols;
@@ -201,21 +209,27 @@ function toggleBingoPlayMode() {
     renderBingo();
 }
 
-function resetBingoAll() {
-    if (!window.state.isAdmin) return;
-    if (!confirm('빙고판의 모든 칸과 업로드된 이미지를 전체 초기화하시겠습니까?')) return;
-
-    const total = bingoState.rows * bingoState.cols;
+/* 5x5 + 숫자 1~25 기본 상태로 되돌리는 공통 함수 */
+function applyDefaultBingo5x5() {
+    if (bingoClearResetTimer) {
+        clearTimeout(bingoClearResetTimer);
+        bingoClearResetTimer = null;
+    }
+    bingoState.rows = 5;
+    bingoState.cols = 5;
     bingoState.isPlaying = false;
     bingoState.imageDataUrl = null;
     bingoState.imageName = '';
-    bingoState.cells = Array.from({ length: total }, (_, idx) => ({
-        text: String(idx + 1),
-        flipped: false
-    }));
-
+    bingoState.cells = createDefaultBingoCells25();
+    populateBingoSizeSelects();
     saveBingoState();
     renderBingo();
+}
+
+function resetBingoAll() {
+    if (!window.state.isAdmin) return;
+    if (!confirm('빙고판을 5×5 (1~25) 기본 세팅으로 전체 초기화하시겠습니까?')) return;
+    applyDefaultBingo5x5();
 }
 
 function handleBingoEditableInput(idx, el) {
@@ -236,16 +250,13 @@ function triggerBingoClearCelebration() {
         banner.className = 'bingo-clear-banner';
         banner.innerHTML = `
             <div class="bingo-clear-badge">🎉 CLEAR! 🎉</div>
-            <div class="bingo-clear-sub">100% 빙고 완성!</div>
+            <div class="bingo-clear-sub">100% 완성! 4초 후 5×5 기본 판으로 초기화됩니다...</div>
         `;
         board.appendChild(banner);
-        setTimeout(() => banner.remove(), 3700);
     }
 
     const colors = ['#ff4d79', '#ffbe0b', '#3a86ff', '#06d6a0', '#8338ec', '#fb5607', '#ff85a1'];
-    const count = 95;
-
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < 95; i++) {
         const piece = document.createElement('div');
         piece.className = 'confetti-piece';
         piece.style.left = `${Math.random() * 100}vw`;
@@ -262,6 +273,12 @@ function triggerBingoClearCelebration() {
         document.body.appendChild(piece);
         setTimeout(() => piece.remove(), (duration + delay) * 1000 + 100);
     }
+
+    // 100% 완성 축하 연출 후 5x5 + 숫자 1~25 기본 판으로 자동 초기화
+    if (bingoClearResetTimer) clearTimeout(bingoClearResetTimer);
+    bingoClearResetTimer = setTimeout(() => {
+        applyDefaultBingo5x5();
+    }, 4000);
 }
 
 function handleBingoCellClick(idx) {
@@ -276,6 +293,9 @@ function handleBingoCellClick(idx) {
 
     if (!wasAllFlipped && isNowAllFlipped) {
         triggerBingoClearCelebration();
+    } else if (!isNowAllFlipped && bingoClearResetTimer) {
+        clearTimeout(bingoClearResetTimer);
+        bingoClearResetTimer = null;
     }
 }
 
